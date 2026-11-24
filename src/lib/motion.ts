@@ -29,3 +29,17 @@ export const pageVariants: Variants = {
   enter: { opacity: 1, y: 0, transition: { duration: DURATION.base, ease: EASE_OUT } },
   exit: { opacity: 0, y: -4, transition: { duration: DURATION.fast, ease: EASE_IN_OUT } },
 };
+
+// ------------------------------------------------------------------ navegación (igual que la app)
+/** Curva de iOS (UIKit/SwiftUI .smooth): arranque decidido y frenado muy largo */
+export const IOS_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
+
+/**
+ * Profundidad de cada ruta: las de detalle se abren "encima" (push) deslizándose desde la
+ * derecha; entre pestañas (misma profundidad) la nueva sube y se enfoca.
+ */
+export const routeDepth = (path: string): number => {
+  if (path.startsWith("/investments/")) return 1;
+  if (path === "/reminders" || path === "/loans") return 1;
+  return 0;
+};

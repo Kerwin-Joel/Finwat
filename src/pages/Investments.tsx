@@ -1,3 +1,4 @@
+import RevealText from "@/components/ui/reveal-text";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -114,8 +115,8 @@ const Investments = () => {
     <div className="space-y-5 pb-24 pt-2">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.03em] md:text-[28px] md:font-bold md:tracking-[-0.035em]">Inversiones</h1>
-          <p className="text-sm text-muted-foreground">Tu capital con gestores</p>
+          <RevealText as="h1" className="text-[26px] font-semibold tracking-[-0.03em] md:text-[28px] md:font-bold md:tracking-[-0.035em]" text="Inversiones" />
+          <RevealText as="p" className="text-sm text-muted-foreground" text="Tu capital con gestores" delay={0.11} />
         </div>
         <Button className="h-11 gap-1" onClick={() => setShowNew(true)}>
           <Plus className="h-4 w-4" /> Gestor

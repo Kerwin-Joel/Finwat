@@ -1,3 +1,4 @@
+import { haptics } from "@/lib/haptics";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -71,6 +72,7 @@ export const RateChangeSheet = ({
   const submit = async () => {
     // El botón siempre responde: si falta algo, se marca el campo en vez de no hacer nada
     setTouched(true);
+    if ((!valid || rateValue === null) && !saving) haptics.error();
     if (!valid || saving || rateValue === null) return;
     setSaving(true);
     const why = reason.trim() || "Cambio de tasa";

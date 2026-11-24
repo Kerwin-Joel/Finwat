@@ -1,3 +1,4 @@
+import RevealText from "@/components/ui/reveal-text";
 import { useEffect, useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
@@ -419,10 +420,8 @@ export default function Analytics() {
   return (
     <div className="space-y-5 pt-2 pb-24">
       <div>
-        <h1 className="text-2xl font-bold">Análisis</h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Tu salud financiera de un vistazo
-        </p>
+        <RevealText as="h1" className="text-2xl font-bold" text="Análisis" />
+        <RevealText as="p" className="text-xs text-muted-foreground mt-0.5" text="Tu salud financiera de un vistazo" delay={0.11} />
       </div>
 
       <Tabs value={period} onValueChange={(v) => setPeriod(v as Period)}>

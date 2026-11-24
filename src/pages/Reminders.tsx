@@ -1,3 +1,4 @@
+import RevealText from "@/components/ui/reveal-text";
 import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
@@ -241,10 +242,8 @@ const Reminders = () => {
     <div className="space-y-4 pt-2 pb-24">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Recordatorios</h1>
-          <p className="text-sm text-muted-foreground">
-            Gestiona tus pagos y avisos
-          </p>
+          <RevealText as="h1" className="text-2xl font-bold" text="Recordatorios" />
+          <RevealText as="p" className="text-sm text-muted-foreground" text="Gestiona tus pagos y avisos" delay={0.11} />
         </div>
         <Button size="sm" className="gap-1" onClick={() => setShowAdd(true)}>
           <Plus size={14} /> Nuevo

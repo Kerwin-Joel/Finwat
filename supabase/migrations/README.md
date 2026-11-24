@@ -39,6 +39,8 @@ proyecto de desarrollo (decidido 2026-11-13). Por eso:
 | `016_account_cards.sql` | Columnas opcionales de tarjeta en `accounts` + RPC `set_default_account` (aditiva) | aplicada 2026-11-16 |
 | `017_contribution_return_types.sql` | Aportes con monto fijo o sin interés + `update_contribution` (editar/corregir). Tests: `../tests/017_tests.sql` | aplicada 2026-11-16 |
 | `018_commission_loans.sql` | Préstamos al 0 % con comisión (`return_type = comision`, `repayment_date`): una sola cuota por la comisión en la fecha de pago. Tests: `../tests/018_tests.sql` | aplicada 2026-11-17 |
+| `019_feedback.sql` | Feedback de usuarios: tabla `feedback` (el usuario inserta y lee solo lo suyo; tú respondes en `admin_reply`), límite anti-spam. Aditiva. Tests: `../tests/019_tests.sql` (11/11 PASS en PGlite) | aplicada 2026-11-24 |
+| `020_signup_phone_guard.sql` | El registro falla con mensaje claro si el celular ya está en otra cuenta (antes quedaba sin perfil); normaliza teléfonos a 51XXXXXXXXX. **Toca objetos existentes** (`create_profile_on_signup`, trigger nuevo en `profiles`). Tests: `../tests/020_tests.sql` (7/7 PASS en PGlite) | **pendiente de aprobación** |
 
 **Aplicar 010–015:** pegar `../bundles/fase1_aplicar_010-015.sql` en el SQL Editor (una sola transacción).
 **Probar:** pegar `../tests/fase1_tests.sql` (todo con rollback; muestra PASS/FAIL).

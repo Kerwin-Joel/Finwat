@@ -1,3 +1,4 @@
+import { playMoney } from "@/lib/sounds";
 import { useEffect, useState } from "react";
 import { ChevronDown, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -179,9 +180,10 @@ const ContributionSheet = ({
         { ...input, voucher_path: voucherPath, voucher_hash: voucherHash },
         false,
       );
-      await celebrate();
+      await celebrate(undefined, { haptic: false });
       setPreview(r);
       setDone(true);
+      playMoney(false);
       onDone();
     } catch (err) {
       toast({ title: editing ? "No se guardó el aporte" : "No se registró el aporte", description: (err as Error).message, variant: "destructive" });

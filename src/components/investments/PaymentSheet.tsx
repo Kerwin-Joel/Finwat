@@ -1,3 +1,4 @@
+import { playMoney } from "@/lib/sounds";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Sparkles, SlidersHorizontal } from "lucide-react";
@@ -301,9 +302,10 @@ const PaymentSheet = ({
         },
         false,
       );
-      await celebrate();
+      await celebrate(undefined, { haptic: false });
       setPreview(r);
       setStep(3);
+      playMoney(true);
       onDone();
     } catch (err) {
       toast({ title: "No se registró el pago", description: (err as Error).message, variant: "destructive" });

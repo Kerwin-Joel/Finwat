@@ -69,6 +69,7 @@ const AccountCard: React.FC<AccountCardProps> = ({
           <button
             type="button"
             onClick={() => setShowBalance(!showBalance)}
+            data-haptic="toggle"
             aria-label={showBalance ? "Ocultar montos" : "Mostrar montos"}
             aria-pressed={!showBalance}
             className="glass-on-hero flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/90 transition-transform duration-200 ease-out-expo active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"

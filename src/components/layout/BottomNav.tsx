@@ -48,7 +48,12 @@ const BottomNav = () => {
                             >
                                 <button
                                     type="button"
-                                    onClick={() => navigate(item.path)}
+                                    data-haptic={isActive ? "tap" : "select"}
+                                    onClick={() => {
+                                        // Tocar la pestaña en la que ya estás: sube suavemente al inicio (iOS)
+                                        if (location.pathname === item.path) window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+                                        else navigate(item.path);
+                                    }}
                                     aria-label={item.label}
                                     aria-current={isActive ? 'page' : undefined}
                                     className={`relative flex h-12 w-full min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring ${

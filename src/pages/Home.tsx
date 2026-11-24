@@ -1,3 +1,4 @@
+import RevealText from "@/components/ui/reveal-text";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
@@ -184,12 +185,13 @@ const Home = () => {
       <header className="flex items-end justify-between gap-4 md:items-center md:pt-1">
         <div>
           <p className="text-[13px] text-muted-foreground first-letter:uppercase">
-            <span className="md:hidden">{greeting()},</span>
+            {/* first-letter no entra en las palabras animadas: se capitaliza aquí */}
+            <RevealText className="md:hidden" text={`${greeting().charAt(0).toUpperCase()}${greeting().slice(1)},`} />
             <span className="hidden md:inline">{today}</span>
           </p>
           <h1 className="text-[26px] font-bold leading-tight tracking-[-0.035em] md:text-[28px]">
             <span className="hidden md:inline">{greeting()}, </span>
-            {firstName || "Hola"}
+            <RevealText text={firstName || "Hola"} delay={0.09} />
           </h1>
         </div>
         <div className="hidden items-center gap-2 md:flex">

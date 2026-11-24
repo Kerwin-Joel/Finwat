@@ -47,6 +47,8 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
+        // Vibración (lib/haptics): los destructivos dan un golpe firme; el resto, un toque
+        data-haptic={variant === "destructive" ? "heavy" : undefined}
         {...props}
       />
     )

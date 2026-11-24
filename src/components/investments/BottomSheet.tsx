@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { haptics } from "@/lib/haptics";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
@@ -22,6 +23,7 @@ interface BottomSheetProps {
 const BottomSheet = ({ open, onOpenChange, title, description, children, footer, className }: BottomSheetProps) => {
   const reduce = useReducedMotion();
   const controls = useDragControls();
+  const armed = useRef(false);
   // Tablet y escritorio: modal centrado (sin arrastre); móvil: hoja inferior
   const desktop = useIsDesktop();
 
@@ -42,7 +44,17 @@ const BottomSheet = ({ open, onOpenChange, title, description, children, footer,
         dragListener: false,
         dragConstraints: { top: 0, bottom: 0 },
         dragElastic: { top: 0, bottom: 0.7 },
+        // Al cruzar el punto en que se cierra al soltar, un golpe seco (y un clic si vuelves)
+        onDrag: (_: unknown, info: { offset: { y: number } }) => {
+          const over = info.offset.y > 120;
+          if (over !== armed.current) {
+            armed.current = over;
+            if (over) haptics.threshold();
+            else haptics.select();
+          }
+        },
         onDragEnd: (_: unknown, info: { offset: { y: number }; velocity: { y: number } }) => {
+          armed.current = false;
           if (info.offset.y > 120 || info.velocity.y > 600) onOpenChange(false);
         },
       };

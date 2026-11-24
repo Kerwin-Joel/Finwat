@@ -1,3 +1,4 @@
+import { haptics } from "@/lib/haptics"
 import * as React from "react"
 
 import type {
@@ -140,6 +141,8 @@ function dispatch(action: Action) {
 type Toast = Omit<ToasterToast, "id">
 
 function toast({ ...props }: Toast) {
+  // Aviso rojo = vibración de rechazo (lib/haptics)
+  if (props.variant === "destructive") haptics.error()
   const id = genId()
 
   const update = (props: ToasterToast) =>

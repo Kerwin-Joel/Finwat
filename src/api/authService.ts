@@ -108,7 +108,12 @@ export const logout = async (): Promise<void> => {
 };
 
 // El bot de WhatsApp busca el teléfono en profiles.phone con formato 51XXXXXXXXX (solo dígitos)
-const normalizePhone = (phone?: string) => phone?.replace(/\D/g, "") || undefined;
+// (9 dígitos que empiezan en 9 = celular peruano sin código → se le agrega 51, como en la base)
+const normalizePhone = (phone?: string) => {
+  const digits = phone?.replace(/\D/g, "");
+  if (!digits) return undefined;
+  return /^9\d{8}$/.test(digits) ? `51${digits}` : digits;
+};
 
 const PHONE_TAKEN_MESSAGE =
   "Ese número de teléfono ya está registrado en otra cuenta Finwat.";
@@ -149,33 +154,45 @@ export const updateProfile = async (data: Partial<User>) => {
   if (error) throw error;
 };
 
-// Crea la fila de profiles si el registro no la creó (sin perfil la app da 406 y el bot no reconoce al usuario)
+// Crea la fila de profiles si el registro no la creó (sin perfil la app da 406 y el bot no reconoce al usuario).
+// Devuelve "phone_taken" si su número ya está en otra cuenta: se crea el perfil sin teléfono (la app
+// funciona) y la app avisa que WhatsApp sigue vinculado a la otra cuenta.
+export type ProfileCheck = "ok" | "phone_taken" | "error";
+
 export const ensureProfile = async (user: {
   id: string;
+  email?: string;
   user_metadata?: { name?: string; phone?: string };
-}) => {
+}): Promise<ProfileCheck> => {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id")
+    .select("id, phone")
     .eq("id", user.id)
     .maybeSingle();
 
   if (error) {
     console.error("Error verificando perfil:", error);
-    return;
+    return "error";
   }
-  if (data) return;
+  if (data) return "ok";
 
-  const { error: insertError } = await supabase.from("profiles").insert({
+  const row = {
     id: user.id,
-    full_name: user.user_metadata?.name ?? "",
+    full_name: user.user_metadata?.name || user.email || "",
     phone: normalizePhone(user.user_metadata?.phone) ?? null,
     is_active: true,
-  });
+  };
+  const { error: insertError } = await supabase.from("profiles").insert(row);
 
   if (isUniqueViolation(insertError)) {
     console.error(PHONE_TAKEN_MESSAGE, insertError);
-    return;
+    const { error: retryError } = await supabase.from("profiles").insert({ ...row, phone: null });
+    if (retryError) console.error("Error creando perfil:", retryError);
+    return "phone_taken";
   }
-  if (insertError) console.error("Error creando perfil:", insertError);
+  if (insertError) {
+    console.error("Error creando perfil:", insertError);
+    return "error";
+  }
+  return "ok";
 };

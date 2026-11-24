@@ -44,6 +44,7 @@ const Item = ({ icon: Icon, label, path }: { icon: LucideIcon; label: string; pa
         <button
           type="button"
           onClick={() => navigate(path)}
+          data-haptic={active ? "tap" : "select"}
           title={label}
           aria-label={label}
           aria-current={active ? "page" : undefined}

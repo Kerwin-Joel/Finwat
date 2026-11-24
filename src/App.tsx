@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { installHaptics } from "./lib/haptics";
+import { installAudioUnlock } from "./lib/sounds";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import useAuthStore from "./stores/authStore";
 import useThemeStore, { useResolvedTheme } from "./stores/themeStore";
@@ -29,6 +31,12 @@ function App() {
   const customColors = useThemeStore((state) => state.customColors);
 
   // Initialize auth on mount
+  // Vibraciones automáticas en botones, pestañas, opciones e interruptores (lib/haptics)
+  useEffect(() => {
+    installHaptics();
+    installAudioUnlock();
+  }, []);
+
   useEffect(() => {
     initAuth(); // se llama UNA SOLA VEZ cuando la app monta
   }, [initAuth]);

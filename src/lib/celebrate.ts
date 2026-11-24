@@ -5,6 +5,7 @@
 // `await celebrate()` primero espera a que la onda del botón se haya visto un mínimo
 // (MIN_WAVE_MS desde que empezó a cargar): si el servidor responde en 200 ms, el usuario
 // igual percibe que la operación ocurrió. Luego lanza el estallido y sigue el flujo.
+import { haptics } from "./haptics";
 import { WAVE_PALETTE, WAVE_PALETTE_LIGHT, easeOutCubic, makeParticles, prefersReducedMotion, rimGradient } from "./waves";
 
 const DURATION = 1400;
@@ -146,10 +147,19 @@ const burst = (rect: DOMRect) => {
  * `target` (o desde el último ConfirmButton que guardó algo). Usar con `await` antes de
  * cerrar el modal o pasar a la pantalla de éxito.
  */
-export const celebrate = async (target?: HTMLElement | DOMRect | null) => {
-  if (typeof document === "undefined" || prefersReducedMotion()) return;
+export const celebrate = async (
+  target?: HTMLElement | DOMRect | null,
+  /** haptic: false cuando el movimiento de dinero trae su propia vibración (playMoney) */
+  { haptic = true }: { haptic?: boolean } = {},
+) => {
+  if (typeof document === "undefined") return;
+  if (prefersReducedMotion()) {
+    if (haptic) haptics.success();
+    return;
+  }
   const wait = MIN_WAVE_MS - (performance.now() - loadingSince);
   if (loadingSince && wait > 0 && wait <= MIN_WAVE_MS) await sleep(wait);
+  if (haptic) haptics.success();
   const rect = resolveRect(target);
   if (!rect || rect.width === 0) return;
   burst(rect);

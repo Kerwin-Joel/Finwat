@@ -20,6 +20,7 @@ import {
 } from './ui/accordion';
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { celebrate } from "@/lib/celebrate";
+import { sendFeedback } from "@/api/feedbackService";
 
 interface HelpSupportModalProps {
     isOpen: boolean;
@@ -45,18 +46,21 @@ const HelpSupportModal: React.FC<HelpSupportModalProps> = ({ isOpen, onClose }) 
         }
 
         setIsSubmitting(true);
-        // MOCK - simulate API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        await celebrate();
-        toast({
-            title: 'Mensaje enviado',
-            description: 'Nuestro equipo de soporte te responderá pronto.',
-        });
-
-        setSubject('');
-        setMessage('');
-        setIsSubmitting(false);
+        try {
+            // Va al mismo buzón que "Enviar comentarios" (tabla feedback), como problema
+            await sendFeedback({ kind: 'problema', rating: null, message: `${subject.trim()}\n\n${message.trim()}`, page: 'soporte' });
+            await celebrate();
+            toast({
+                title: 'Mensaje enviado',
+                description: 'Lo verás con nuestra respuesta en Perfil → Enviar comentarios.',
+            });
+            setSubject('');
+            setMessage('');
+        } catch (err) {
+            toast({ title: 'No se envió', description: (err as Error).message, variant: 'destructive' });
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (

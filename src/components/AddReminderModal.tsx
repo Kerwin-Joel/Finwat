@@ -1,3 +1,4 @@
+import { haptics } from "@/lib/haptics";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Clock } from "lucide-react";
@@ -113,6 +114,7 @@ const AddReminderModal: React.FC<AddReminderModalProps> = ({ isOpen, onClose, on
 
   const submit = async () => {
     setTouched(true);
+    if (!saving && (!title.trim() || !dueDate || errors.amount || (hasTime && !dueTime))) haptics.error();
     if (!title.trim() || !dueDate || errors.amount || (hasTime && !dueTime) || saving) return;
     if (!user?.id) return;
     setSaving(true);

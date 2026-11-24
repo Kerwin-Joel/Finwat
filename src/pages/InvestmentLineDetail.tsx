@@ -1,3 +1,4 @@
+import RevealText from "@/components/ui/reveal-text";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
@@ -112,7 +113,7 @@ const InvestmentLineDetail = () => {
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-[22px] font-semibold tracking-[-0.03em]">{s.manager_display_name}</h1>
+            <RevealText as="h1" className="text-[22px] font-semibold tracking-[-0.03em]" text={s.manager_display_name} />
             <p className="mt-0.5 text-[12px] text-white/65">
               {activeCount === 1 ? "1 aporte activo" : `${activeCount} aportes activos`}
               {loading ? " · actualizando…" : ""}

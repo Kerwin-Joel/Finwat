@@ -1,3 +1,4 @@
+import { haptics } from "@/lib/haptics";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
@@ -51,6 +52,7 @@ const NewLineSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
 
   const submit = async () => {
     setTouched(true);
+    if (!valid && !saving) haptics.error();
     if (!valid || saving) return;
     setSaving(true);
     try {

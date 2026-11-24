@@ -1,3 +1,4 @@
+import { haptics } from "@/lib/haptics";
 import { useState } from "react";
 import { Archive, Check, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -99,6 +100,7 @@ const AccountSheet = ({
 
   const save = async () => {
     setTouched(true);
+    if (!valid && !saving) haptics.error();
     if (!valid || saving) return;
     setSaving(true);
     try {

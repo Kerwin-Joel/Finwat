@@ -27,6 +27,10 @@ export const getAuthErrorMessage = (error: unknown, fallback: string) => {
   if (message?.includes("Invalid login credentials")) return MESSAGES.invalid_credentials;
   if (message?.includes("Email not confirmed")) return MESSAGES.email_not_confirmed;
   if (message?.includes("already registered")) return MESSAGES.user_already_exists;
+  // El registro falla en la base cuando el celular ya está en otra cuenta (migración 020)
+  if (message?.includes("Database error saving new user")) {
+    return "Ese número de celular ya está registrado en otra cuenta Finwat. Si te registraste antes, inicia sesión con ese correo o recupera tu contraseña.";
+  }
   return message || fallback;
 };
 

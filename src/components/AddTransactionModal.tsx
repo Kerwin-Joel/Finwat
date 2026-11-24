@@ -1,3 +1,5 @@
+import { haptics } from "@/lib/haptics";
+import { playMoney } from "@/lib/sounds";
 import { useState } from "react";
 import { format } from "date-fns";
 import BottomSheet from "@/components/investments/BottomSheet";
@@ -56,6 +58,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen, onClo
 
   const submit = async () => {
     setTouched(true);
+    if (!valid && !saving) haptics.error();
     if (!valid || saving) return;
     setSaving(true);
     try {
@@ -67,7 +70,8 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen, onClo
         account_id: accountId,
         transaction_date: draft.date,
       });
-      await celebrate();
+      await celebrate(undefined, { haptic: false });
+      playMoney(draft.type === "income");
       toast({
         title: "Movimiento registrado",
         description: `${draft.type === "income" ? "Ingreso" : "Gasto"} de ${formatCurrency(amountNumber)} guardado.`,

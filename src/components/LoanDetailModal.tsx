@@ -1,3 +1,4 @@
+import { playMoney } from "@/lib/sounds";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -135,7 +136,8 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
       const updated = await loanService.getById(loan.id);
       onUpdated(updated);
       await loadPaymentsAndHistory();
-      await celebrate();
+      await celebrate(undefined, { haptic: false });
+      playMoney(loan.direction === "given");
       setShowAddPayment(false);
       setPaymentAmount("");
       setPaymentNotes("");

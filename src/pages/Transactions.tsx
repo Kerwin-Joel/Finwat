@@ -1,3 +1,4 @@
+import RevealText from "@/components/ui/reveal-text";
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import useTransactionStore from "../stores/transactionStore";
@@ -62,7 +63,7 @@ const Transactions = () => {
   return (
     <div className="space-y-6 pt-2 pb-20">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Movimientos</h1>
+        <RevealText as="h1" className="text-2xl font-bold" text="Movimientos" />
       </div>
 
       {/* Summary Bar */}

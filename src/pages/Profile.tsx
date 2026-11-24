@@ -1,4 +1,5 @@
-import { LogOut, Settings, HelpCircle, CreditCard, Camera, Edit2, Lock, Palette } from 'lucide-react';
+import RevealText from "@/components/ui/reveal-text";
+import { LogOut, Settings, HelpCircle, CreditCard, Camera, Edit2, Lock, Palette, MessageSquareText } from 'lucide-react';
 import { useState } from 'react';
 import useAuthStore from '../stores/authStore';
 import useAccountStore from '../stores/accountStore';
@@ -16,6 +17,7 @@ import HelpSupportModal from '../components/HelpSupportModal';
 import CategorySettingsModal from '../components/CategorySettingsModal';
 import AccountsManager from '../components/cards/AccountsManager';
 import ThemePicker from '../components/ThemePicker';
+import FeedbackSheet from '../components/FeedbackSheet';
 
 // Preset color palette for custom theme
 const PRESET_COLORS = [
@@ -54,12 +56,13 @@ const Profile = () => {
     const [isProfilePhotoOpen, setIsProfilePhotoOpen] = useState(false);
     const [isHelpSupportOpen, setIsHelpSupportOpen] = useState(false);
     const [isCategorySettingsOpen, setIsCategorySettingsOpen] = useState(false);
+    const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
     if (!user) return null;
 
     return (
         <div className="space-y-6 pt-2 pb-20">
-            <h1 className="text-2xl font-bold">Mi Perfil</h1>
+            <RevealText as="h1" className="text-2xl font-bold" text="Mi Perfil" />
 
             <div className="flex flex-col items-center space-y-4 py-6">
                 <div className="relative group">
@@ -249,6 +252,20 @@ const Profile = () => {
                         <span className="text-xs text-muted-foreground ml-8">FAQ, guía de usuario y contacto</span>
                     </div>
                 </Button>
+                <Separator />
+                <Button
+                    variant="ghost"
+                    className="w-full justify-start h-auto py-3 px-4"
+                    onClick={() => setIsFeedbackOpen(true)}
+                >
+                    <div className="flex items-start flex-col text-left w-full">
+                        <div className="flex items-center w-full">
+                            <MessageSquareText className="mr-3 h-5 w-5" />
+                            <span>Enviar comentarios</span>
+                        </div>
+                        <span className="text-xs text-muted-foreground ml-8">Ideas, problemas o lo que te gusta de Finwat</span>
+                    </div>
+                </Button>
             </div>
 
             <div className="pt-6">
@@ -278,6 +295,7 @@ const Profile = () => {
                 isOpen={isCategorySettingsOpen}
                 onClose={() => setIsCategorySettingsOpen(false)}
             />
+            <FeedbackSheet open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
         </div>
     );
 };
