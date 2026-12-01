@@ -49,7 +49,11 @@ const Segmented = <T extends string>({ id, items, value, onChange }: { id: strin
   </div>
 );
 
-/** Mosaico de origen: el fondo se funde a marino y un destello de luz lo cruza una vez */
+/**
+ * Mosaico de origen: como en "Ordenar por" y "Tipo", un solo fondo marino viaja hasta el
+ * elegido (layoutId, sin rebote) y un destello de luz lo cruza al llegar.
+ * El botón no recorta (overflow visible) para que el fondo se vea mientras viaja.
+ */
 const Tile = ({ on, label, icon, onClick }: { on: boolean; label: string; icon: ReactNode; onClick: () => void }) => (
   <button
     type="button"
@@ -57,21 +61,25 @@ const Tile = ({ on, label, icon, onClick }: { on: boolean; label: string; icon: 
     aria-checked={on}
     onClick={() => !on && onClick()}
     className={cn(
-      "relative flex h-[66px] flex-1 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl text-[10.5px] font-semibold transition-colors duration-[240ms] ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-      on ? "bg-[#0A1748] text-white" : "bg-foreground/[0.05] text-muted-foreground dark:bg-white/[0.06]",
+      "relative flex h-[66px] flex-1 flex-col items-center justify-center gap-1 rounded-2xl bg-foreground/[0.05] text-[10.5px] font-semibold transition-colors duration-[240ms] ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-white/[0.06]",
+      on ? "text-white" : "text-muted-foreground",
     )}
   >
-    <AnimatePresence>
-      {on && (
+    {on && (
+      <motion.span
+        layoutId="origin-bg"
+        transition={CALM}
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl bg-[#0A1748] shadow-[0_4px_14px_rgba(10,23,72,0.3)]"
+      >
         <motion.span
-          key="shine"
-          className="pointer-events-none absolute inset-y-0 w-[80%] bg-gradient-to-r from-transparent via-[#7CC4FF]/35 to-transparent"
+          key={label}
+          className="absolute inset-y-0 w-[80%] bg-gradient-to-r from-transparent via-[#7CC4FF]/35 to-transparent"
           initial={{ left: "-80%" }}
           animate={{ left: "120%" }}
           transition={{ duration: 0.9, ease: EASE }}
         />
-      )}
-    </AnimatePresence>
+      </motion.span>
+    )}
     <span className="relative grid h-7 w-7 place-items-center rounded-full bg-white">{icon}</span>
     <span className="relative">{label}</span>
   </button>
@@ -198,11 +206,13 @@ export const FilterSheet = ({
                       </LayoutGroup>
                       <motion.div {...section(2)}>
                         <Label>Registrado por</Label>
-                        <div role="radiogroup" className="flex gap-1.5">
-                          {ORIGINS.map((o) => (
-                            <Tile key={o.l} label={o.l} icon={o.icon} on={(f.origin ?? "ALL") === o.k} onClick={() => set({ origin: o.k === "ALL" ? undefined : o.k })} />
-                          ))}
-                        </div>
+                        <LayoutGroup id="origins">
+                          <div role="radiogroup" className="flex gap-1.5">
+                            {ORIGINS.map((o) => (
+                              <Tile key={o.l} label={o.l} icon={o.icon} on={(f.origin ?? "ALL") === o.k} onClick={() => set({ origin: o.k === "ALL" ? undefined : o.k })} />
+                            ))}
+                          </div>
+                        </LayoutGroup>
                       </motion.div>
                       {advanced && (
                         <motion.div {...section(3)} className="space-y-3.5">
