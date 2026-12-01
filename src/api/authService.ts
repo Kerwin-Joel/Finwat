@@ -196,3 +196,39 @@ export const ensureProfile = async (user: {
   }
   return "ok";
 };
+
+/**
+ * Elimina la cuenta y todos sus datos (Google Play: eliminación de cuenta; Apple 5.1.1(v)).
+ * 1. Comprobantes de sus inversiones en Storage (el SQL no puede borrarlos; policy de la migración 022).
+ * 2. delete_my_account() borra en el servidor finanzas, inversiones, perfil y usuario (022).
+ * 3. Cierra la sesión solo en este navegador (el usuario ya no existe en el servidor).
+ * Si falla el paso 1 o 2 no se borra nada más y el error llega a la pantalla.
+ */
+export const deleteAccount = async (): Promise<void> => {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("No autenticado");
+
+  const { data: lines, error: linesError } = await supabase
+    .from("investment_lines")
+    .select("id")
+    .eq("investor_user_id", user.id);
+  if (linesError) throw linesError;
+
+  const bucket = supabase.storage.from("investment-vouchers");
+  for (const { id } of lines ?? []) {
+    const { data: files, error: listError } = await bucket.list(id, { limit: 1000 });
+    if (listError) throw listError;
+    const paths = (files ?? []).map((f) => `${id}/${f.name}`);
+    if (paths.length) {
+      const { error: removeError } = await bucket.remove(paths);
+      if (removeError) throw removeError;
+    }
+  }
+
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) throw error;
+
+  await supabase.auth.signOut({ scope: "local" });
+};

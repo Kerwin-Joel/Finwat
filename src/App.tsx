@@ -24,6 +24,9 @@ import Reminders from "./pages/Reminders";
 import Loans from "./pages/Loans";
 import Investments from "./pages/Investments";
 import InvestmentLineDetail from "./pages/InvestmentLineDetail";
+import Privacy from "./pages/legal/Privacy";
+import Terms from "./pages/legal/Terms";
+import DeleteAccount from "./pages/legal/DeleteAccount";
 
 function App() {
   const initAuth = useAuthStore((state) => state.initAuth);
@@ -109,6 +112,13 @@ function App() {
           }
         />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        {/* Páginas legales públicas (Google Play: política de privacidad y URL de eliminación de cuenta) */}
+        <Route path="/privacidad" element={<Privacy />} />
+        <Route path="/terminos" element={<Terms />} />
+        <Route path="/eliminar-cuenta" element={<DeleteAccount />} />
+        <Route path="/privacy" element={<Navigate to="/privacidad" replace />} />
+        <Route path="/terms" element={<Navigate to="/terminos" replace />} />
+        <Route path="/delete-account" element={<Navigate to="/eliminar-cuenta" replace />} />
         <Route
           path="/"
           element={

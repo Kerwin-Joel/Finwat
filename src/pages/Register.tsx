@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LEGAL } from "@/lib/legal";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, MailCheck } from "lucide-react";
@@ -221,6 +222,12 @@ const Register = () => {
             <ConfirmButton type="submit" size="lg" className="mt-2 w-full" loading={isLoading} loadingText="Creando tu cuenta…">
               Crear cuenta
             </ConfirmButton>
+            {/* Aviso legal antes de crear la cuenta (Google Play: User Data; Apple 5.1.1(i)) */}
+            <p className="px-2 text-center text-[12px] leading-relaxed text-muted-foreground">
+              Al crear tu cuenta aceptas los{" "}
+              <Link to={LEGAL.termsPath} className="font-semibold text-foreground hover:underline">Términos y condiciones</Link> y la{" "}
+              <Link to={LEGAL.privacyPath} className="font-semibold text-foreground hover:underline">Política de privacidad</Link>.
+            </p>
             <p className="pt-2 text-center text-[13.5px] text-muted-foreground">
               ¿Ya tienes cuenta?{" "}
               <Link to="/login?ingresar" className="font-semibold text-foreground hover:underline">

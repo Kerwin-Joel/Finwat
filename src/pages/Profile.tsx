@@ -1,5 +1,8 @@
 import RevealText from "@/components/ui/reveal-text";
-import { LogOut, Settings, HelpCircle, CreditCard, Camera, Edit2, Lock, Palette, MessageSquareText } from 'lucide-react';
+import { LogOut, Settings, HelpCircle, CreditCard, Camera, Edit2, Lock, Palette, MessageSquareText, ShieldCheck, FileText, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import DeleteAccountDialog from '../components/DeleteAccountDialog';
+import { LEGAL } from '@/lib/legal';
 import { useState } from 'react';
 import useAuthStore from '../stores/authStore';
 import useAccountStore from '../stores/accountStore';
@@ -53,6 +56,7 @@ const Profile = () => {
     const { transactions } = useTransactionStore();
     const { theme, setTheme, customColors, setCustomColors } = useThemeStore();
 
+    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
     const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
     const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
     const [isProfilePhotoOpen, setIsProfilePhotoOpen] = useState(false);
@@ -275,9 +279,26 @@ const Profile = () => {
                 </Button>
             </div>
 
-            <div className="pt-6">
+            {/* Política de privacidad y términos enlazados en la app (Google Play: User Data; Apple 5.1.1(i)) */}
+            <div className="space-y-2 pt-2">
+                <h3 className="px-1 text-sm font-medium text-muted-foreground">Privacidad y legal</h3>
+                <div className="surface overflow-hidden">
+                    <Link to={LEGAL.privacyPath} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted">
+                        <ShieldCheck className="h-5 w-5" /> Política de privacidad
+                    </Link>
+                    <Separator />
+                    <Link to={LEGAL.termsPath} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted">
+                        <FileText className="h-5 w-5" /> Términos y condiciones
+                    </Link>
+                </div>
+            </div>
+
+            <div className="space-y-2 pt-6">
                 <Button variant="destructive" className="w-full" onClick={logout}>
                     <LogOut className="mr-2 h-4 w-4" /> Cerrar Sesión
+                </Button>
+                <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => setIsDeleteOpen(true)}>
+                    <Trash2 className="mr-2 h-4 w-4" /> Eliminar mi cuenta
                 </Button>
             </div>
 
@@ -303,6 +324,7 @@ const Profile = () => {
                 onClose={() => setIsCategorySettingsOpen(false)}
             />
             <FeedbackSheet open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
+            <DeleteAccountDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen} />
         </div>
     );
 };

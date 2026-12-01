@@ -42,6 +42,7 @@ proyecto de desarrollo (decidido 2026-11-13). Por eso:
 | `019_feedback.sql` | Feedback de usuarios: tabla `feedback` (el usuario inserta y lee solo lo suyo; tú respondes en `admin_reply`), límite anti-spam. Aditiva. Tests: `../tests/019_tests.sql` (11/11 PASS en PGlite) | aplicada 2026-11-24 |
 | `020_signup_phone_guard.sql` | El registro falla con mensaje claro si el celular ya está en otra cuenta (antes quedaba sin perfil); normaliza teléfonos a 51XXXXXXXXX. **Toca objetos existentes** (`create_profile_on_signup`, trigger nuevo en `profiles`). Tests: `../tests/020_tests.sql` (7/7 PASS en PGlite) | **pendiente de aprobación** |
 | `021_wallet_sources.sql` | Agrega `yape` y `plin` al enum `transaction_source` (logo y filtro por origen). Aditiva. El ajuste de los ya importados va aparte (comentado en el archivo) | **pendiente** |
+| `022_delete_account.sql` | Eliminar la cuenta desde la app: `delete_my_account()` (borra finanzas, inversiones propias con su auditoría, perfil y usuario; a líneas ajenas solo les quita el gestor), excepción controlada en `inv_block_delete()` y policy de DELETE de comprobantes para el inversionista. Tests: `../tests/022_tests.sql` | **pendiente** (necesaria antes de publicar la web y la app con "Eliminar mi cuenta") |
 
 **Aplicar 010–015:** pegar `../bundles/fase1_aplicar_010-015.sql` en el SQL Editor (una sola transacción).
 **Probar:** pegar `../tests/fase1_tests.sql` (todo con rollback; muestra PASS/FAIL).
