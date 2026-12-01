@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { flushSync } from 'react-dom';
 
 /** system = sigue el modo claro/oscuro del teléfono o la computadora */
 export type Theme = 'light' | 'dark' | 'system' | 'custom';
@@ -19,6 +20,28 @@ interface ThemeState {
     setCustomColors: (colors: CustomColors) => void;
 }
 
+/**
+ * Cambio de tema estilo Apple: el navegador toma una foto de la pantalla, aplica el tema nuevo
+ * y funde una en otra (View Transitions; duración en index.css). Sin soporte o con
+ * "reducir movimiento", el cambio es directo como antes.
+ */
+const withThemeTransition = (apply: () => void) => {
+    const doc = typeof document !== 'undefined' ? document : null;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!doc || reduce || typeof doc.startViewTransition !== 'function') {
+        apply();
+        return;
+    }
+    doc.startViewTransition(
+        () =>
+            new Promise<void>((resolve) => {
+                // flushSync: React pinta y corre el efecto que pone la clase del tema antes de la foto nueva
+                flushSync(apply);
+                setTimeout(resolve, 0);
+            }),
+    );
+};
+
 const useThemeStore = create<ThemeState>()(
     persist(
         (set) => ({
@@ -28,8 +51,8 @@ const useThemeStore = create<ThemeState>()(
                 background: '260 20% 98%', // Light purple background
                 foreground: '260 25% 10%', // Dark text for light background
             },
-            setTheme: (theme) => set({ theme }),
-            setCustomColors: (customColors) => set({ customColors }),
+            setTheme: (theme) => withThemeTransition(() => set({ theme })),
+            setCustomColors: (customColors) => withThemeTransition(() => set({ customColors })),
         }),
         {
             name: 'theme-storage',

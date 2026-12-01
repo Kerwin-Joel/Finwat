@@ -308,3 +308,10 @@
 .PhoneInputCountrySelectArrow {
   @apply text-foreground ml-1;
 }
+
+/* Cambio de tema (stores/themeStore.ts): fundido suave de toda la pantalla, estilo Apple */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
