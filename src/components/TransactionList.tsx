@@ -1,4 +1,7 @@
-import { ArrowUpDown, Filter, CalendarIcon } from "lucide-react";
+import WhatsAppIcon from "@/assets/WhatsAppIcon";
+import { ORIGINS, txOrigin } from "@/lib/origin";
+import { WalletBadge } from "@/components/ui/origin-icon";
+import { ArrowUpDown, Filter, CalendarIcon, ChevronRight, Wallet } from "lucide-react";
 import { AnimatePresence, LayoutGroup } from "framer-motion";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -40,6 +43,8 @@ interface TransactionListProps {
   showScrollShadow?: boolean;
   enableAdvancedFilters?: boolean;
   onTransactionClick?: (transaction: Transaction) => void;
+  /** En Inicio: el título "Movimientos" lleva a la pantalla completa */
+  onTitleClick?: () => void;
 }
 
 const TransactionList: React.FC<TransactionListProps> = ({
@@ -53,19 +58,44 @@ const TransactionList: React.FC<TransactionListProps> = ({
   showScrollShadow,
   enableAdvancedFilters = false,
   onTransactionClick,
+  onTitleClick,
 }) => {
-  const displayTransactions = limit
-    ? transactions.slice(0, limit)
-    : transactions;
+  // El origen se filtra aquí (el servidor no lo conoce para los Yapes antiguos guardados como "import")
+  const byOrigin = filters?.origin ? transactions.filter((t) => txOrigin(t) === filters.origin) : transactions;
+  const displayTransactions = limit ? byOrigin.slice(0, limit) : byOrigin;
+
+  const originItems = ORIGINS.map((o) => (
+    <DropdownMenuCheckboxItem
+      key={o.value}
+      checked={filters?.origin === o.value}
+      onCheckedChange={() => onFilterChange?.({ ...filters, origin: filters?.origin === o.value ? undefined : o.value })}
+    >
+      <span className="inline-flex items-center gap-2">
+        {o.value === "whatsapp" ? <WhatsAppIcon color="#25d366" /> : o.value === "app" ? <Wallet className="h-3 w-3 text-brand" /> : <WalletBadge wallet={o.value} size={14} />}
+        {o.label}
+      </span>
+    </DropdownMenuCheckboxItem>
+  ));
 
   return (
     <div className="space-y-4">
       <div
         className={`flex items-center justify-between sticky top-0 bg-background/90 backdrop-blur-md z-10 py-2 transition-all duration-300`}
       >
-        <h3 className="text-[17px] font-semibold tracking-[-0.02em] px-1">
-          Movimientos
-        </h3>
+        {onTitleClick ? (
+          <button
+            type="button"
+            onClick={onTitleClick}
+            className="-ml-1 inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-[17px] font-semibold tracking-[-0.02em] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            Movimientos
+            <ChevronRight className="h-[18px] w-[18px] text-muted-foreground" aria-hidden="true" />
+          </button>
+        ) : (
+          <h3 className="text-[17px] font-semibold tracking-[-0.02em] px-1">
+            Movimientos
+          </h3>
+        )}
         <div className="flex space-x-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -120,6 +150,28 @@ const TransactionList: React.FC<TransactionListProps> = ({
               </PopoverTrigger>
               <PopoverContent align="end" className="w-80 p-4">
                 <div className="space-y-4">
+                  <div className="space-y-2">
+                    <h4 className="font-medium leading-none">Registrado por</h4>
+                    <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Registrado por">
+                      {[{ value: undefined, label: "Todos" }, ...ORIGINS].map((o) => {
+                        const active = filters?.origin === o.value;
+                        return (
+                          <button
+                            key={o.label}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => onFilterChange?.({ ...filters, origin: o.value as TransactionFilters["origin"] })}
+                            className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors ${active ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"}`}
+                          >
+                            {o.value === "whatsapp" && <WhatsAppIcon color={active ? "currentColor" : "#25d366"} />}
+                            {(o.value === "yape" || o.value === "plin") && <WalletBadge wallet={o.value} size={13} />}
+                            {o.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                   <div className="space-y-2">
                     <h4 className="font-medium leading-none">Tipo</h4>
                     <Select
@@ -330,6 +382,9 @@ const TransactionList: React.FC<TransactionListProps> = ({
                 >
                   Gastos
                 </DropdownMenuCheckboxItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Registrado por</DropdownMenuLabel>
+                {originItems}
               </DropdownMenuContent>
             </DropdownMenu>
           )}

@@ -1,6 +1,6 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { LayoutGroup, motion, useReducedMotion } from 'framer-motion';
-import { Home, Receipt, Zap, Wallet, User, TrendingUp } from 'lucide-react';
+import { Home, Zap, Wallet, User, TrendingUp } from 'lucide-react';
 import { ROUTES } from '../../constants/routes';
 import { SPRING_SOFT } from '@/lib/motion';
 
@@ -8,7 +8,6 @@ import { SPRING_SOFT } from '@/lib/motion';
 // cápsula marina se desliza entre ítems (layoutId).
 const navItems = [
     { icon: Home, label: 'Inicio', path: ROUTES.HOME },
-    { icon: Receipt, label: 'Movimientos', path: ROUTES.TRANSACTIONS },
     { icon: TrendingUp, label: 'Inversiones', path: ROUTES.INVESTMENTS },
     { icon: Zap, label: 'Servicios', path: ROUTES.SERVICES },
     { icon: Wallet, label: 'Análisis', path: ROUTES.ACCOUNTS },

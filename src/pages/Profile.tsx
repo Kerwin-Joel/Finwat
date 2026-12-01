@@ -17,6 +17,8 @@ import HelpSupportModal from '../components/HelpSupportModal';
 import CategorySettingsModal from '../components/CategorySettingsModal';
 import AccountsManager from '../components/cards/AccountsManager';
 import ThemePicker from '../components/ThemePicker';
+import WhatsAppIcon from '@/assets/WhatsAppIcon';
+import { displayPhone } from '@/lib/phone';
 import FeedbackSheet from '../components/FeedbackSheet';
 
 // Preset color palette for custom theme
@@ -81,7 +83,12 @@ const Profile = () => {
                 <div className="text-center">
                     <h2 className="text-xl font-bold">{user.name}</h2>
                     <p className="text-muted-foreground">{user.email}</p>
-                    {user.phone && <p className="text-sm text-muted-foreground">{user.phone}</p>}
+                    {displayPhone(user.phone) && (
+                        <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground">
+                            <WhatsAppIcon color="currentColor" />
+                            {displayPhone(user.phone)}
+                        </p>
+                    )}
                 </div>
                 <Button
                     variant="outline"

@@ -4,7 +4,7 @@ import type { Transaction } from "../types/transaction";
 import useCategoryStore from "../stores/categoryStore";
 import { formatCurrency } from "../utils/formatCurrency";
 import { formatDate } from "../utils/dateUtils";
-import WhatsAppIcon from "@/assets/WhatsAppIcon";
+import { OriginIcon } from "@/components/ui/origin-icon";
 import { EASE_OUT } from "@/lib/motion";
 import useTransactionStore from "../stores/transactionStore";
 import { WaveSweep } from "@/components/ui/wave-sweep";
@@ -80,7 +80,7 @@ const TransactionItem = forwardRef<HTMLButtonElement, TransactionItemProps>(({
             {transaction.description}
           </p>
           <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
-            {transaction.source === "whatsapp" && <WhatsAppIcon color={categoryData.color} />}
+            <OriginIcon t={transaction} color={categoryData.color} />
             <span>{categoryData.label}</span>
             <span aria-hidden="true">·</span>
             <span>{formatDate(transaction.transaction_date + "T12:00:00")}</span>

@@ -40,6 +40,6 @@ export const IOS_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1];
  */
 export const routeDepth = (path: string): number => {
   if (path.startsWith("/investments/")) return 1;
-  if (path === "/reminders" || path === "/loans") return 1;
+  if (path === "/reminders" || path === "/loans" || path === "/transactions") return 1;
   return 0;
 };

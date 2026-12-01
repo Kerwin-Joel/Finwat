@@ -1,6 +1,8 @@
 import RevealText from "@/components/ui/reveal-text";
 import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "../components/ui/button";
 import useTransactionStore from "../stores/transactionStore";
 // import useAccountStore from '../stores/accountStore';
 import TransactionList from "../components/TransactionList";
@@ -26,6 +28,7 @@ const Transactions = () => {
     useState<Transaction | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const { fetchAccounts } = useAccountStore();
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchAccounts();
@@ -62,7 +65,11 @@ const Transactions = () => {
 
   return (
     <div className="space-y-6 pt-2 pb-20">
-      <div className="flex items-center justify-between">
+      <div>
+        {/* Movimientos ya no está en la barra inferior: se llega desde Inicio y se vuelve aquí */}
+        <Button variant="ghost" className="-ml-2 mb-1 h-10 gap-1 px-2 text-muted-foreground md:hidden" onClick={() => navigate("/")}>
+          <ArrowLeft className="h-4 w-4" /> Inicio
+        </Button>
         <RevealText as="h1" className="text-2xl font-bold" text="Movimientos" />
       </div>
 

@@ -246,6 +246,7 @@ const Home = () => {
             sortOption={localSortOption}
             onSortChange={setLocalSortOption}
             onTransactionClick={handleTransactionClick}
+            onTitleClick={() => navigate("/transactions")}
             limit={10}
           />
           {transactions.length > 10 && (

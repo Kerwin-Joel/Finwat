@@ -53,7 +53,9 @@ export type TransactionSource =
   | "whatsapp"
   | "import"
   | "api"
-  | "scheduled";
+  | "scheduled"
+  | "yape"
+  | "plin";
 export type TransactionStatus = "completed" | "pending" | "cancelled";
 
 export type TransactionCategory =
@@ -117,6 +119,8 @@ export interface TransactionFilters {
   endDate?: string;
   account_id?: string;
   status?: TransactionStatus;
+  /** Solo en el cliente: de dónde vino (WhatsApp, Yape, Plin, App) */
+  origin?: "whatsapp" | "yape" | "plin" | "app";
 }
 
 export type SortOption = "DATE_DESC" | "AMOUNT_DESC" | "AMOUNT_ASC";
