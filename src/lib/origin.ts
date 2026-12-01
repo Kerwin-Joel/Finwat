@@ -19,3 +19,7 @@ export const txOrigin = (t: Pick<Transaction, "source" | "description">): Origin
   if (t.source === "plin" || (t.source === "import" && /^plin/i.test(d))) return "plin";
   return "app";
 };
+
+/** Banco de un Plin, guardado al final de la descripción: "Plin de Ana (Interbank)" */
+export const plinBank = (t: Pick<Transaction, "description">): string | undefined =>
+  /\((Interbank|BBVA|Scotiabank|BanBif|Pichincha)\)\s*$/.exec(t.description ?? "")?.[1];
