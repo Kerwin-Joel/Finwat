@@ -1,4 +1,5 @@
 import WhatsAppIcon from "@/assets/WhatsAppIcon";
+import FinwatLogo from "@/assets/FinwatLogo";
 import type { Transaction } from "@/types/transaction";
 import { plinBank, txOrigin } from "@/lib/origin";
 
@@ -43,11 +44,11 @@ export const WalletBadge = ({ wallet, size = 13 }: { wallet: "yape" | "plin"; si
     <BankBadge size={size} />
   );
 
-/** Ícono de origen para una fila (nada para "app") */
+/** Ícono de origen para una fila (registrado en la app → logo de Finwat) */
 export const OriginIcon = ({ t, color }: { t: Pick<Transaction, "source" | "description">; color: string }) => {
   const o = txOrigin(t);
   if (o === "whatsapp") return <WhatsAppIcon color={color} />;
   if (o === "yape") return <WalletBadge wallet="yape" />;
   if (o === "plin") return <BankBadge bank={plinBank(t)} />;
-  return null;
+  return <FinwatLogo size={12} />;
 };
