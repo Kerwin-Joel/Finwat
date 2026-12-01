@@ -21,9 +21,10 @@ interface ThemeState {
 }
 
 /**
- * Cambio de tema estilo Apple: el navegador toma una foto de la pantalla, aplica el tema nuevo
- * y funde una en otra (View Transitions; duración en index.css). Sin soporte o con
- * "reducir movimiento", el cambio es directo como antes.
+ * Cambio de tema "cortina con onda" (opción C): el navegador toma una foto de la pantalla, aplica
+ * el tema nuevo y lo descubre de arriba abajo con un borde suave (View Transitions; la máscara y
+ * los tiempos están en index.css). Una franja con la onda azul acompaña al borde.
+ * Sin soporte o con "reducir movimiento", el cambio es directo como antes.
  */
 const withThemeTransition = (apply: () => void) => {
     const doc = typeof document !== 'undefined' ? document : null;
@@ -32,26 +33,35 @@ const withThemeTransition = (apply: () => void) => {
         apply();
         return;
     }
-    doc.startViewTransition(
+    // La franja vive solo en la pantalla nueva (queda dentro de la cortina) y se va al terminar
+    const glow = doc.createElement('div');
+    glow.className = 'fw-theme-glow';
+    glow.setAttribute('aria-hidden', 'true');
+    const t = doc.startViewTransition(
         () =>
             new Promise<void>((resolve) => {
+                doc.body.appendChild(glow);
                 // flushSync: React pinta y corre el efecto que pone la clase del tema antes de la foto nueva
                 flushSync(apply);
                 setTimeout(resolve, 0);
             }),
     );
+    void t.finished.finally(() => glow.remove());
 };
 
 const useThemeStore = create<ThemeState>()(
     persist(
-        (set) => ({
+        (set, get) => ({
             theme: 'light', // Rediseño 2026-11: claro con héroe marino (se puede cambiar en Perfil)
             customColors: {
                 primary: '262 83% 58%', // Default purple
                 background: '260 20% 98%', // Light purple background
                 foreground: '260 25% 10%', // Dark text for light background
             },
-            setTheme: (theme) => withThemeTransition(() => set({ theme })),
+            setTheme: (theme) => {
+                if (theme === get().theme) return; // tocar el tema activo no hace nada
+                withThemeTransition(() => set({ theme }));
+            },
             setCustomColors: (customColors) => withThemeTransition(() => set({ customColors })),
         }),
         {

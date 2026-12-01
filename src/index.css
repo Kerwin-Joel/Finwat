@@ -309,9 +309,40 @@
   @apply text-foreground ml-1;
 }
 
-/* Cambio de tema (stores/themeStore.ts): fundido suave de toda la pantalla, estilo Apple */
-::view-transition-old(root),
+/* Cambio de tema "cortina con onda" (stores/themeStore.ts): el tema nuevo se descubre de arriba
+   abajo con un borde suave. La máscara mide 240 % de alto con el borde en el 50 %; al moverla,
+   el borde baja de un poco antes de arriba (-20 %) a un poco después de abajo (120 %). */
+::view-transition-old(root) {
+  animation: none;
+}
 ::view-transition-new(root) {
-  animation-duration: 450ms;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation: fw-theme-curtain 700ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 55%);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent 55%);
+  -webkit-mask-size: 100% 240%;
+  mask-size: 100% 240%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+@keyframes fw-theme-curtain {
+  from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+/* Franja con la onda azul sobre el borde de la cortina (mismo tiempo y curva) */
+.fw-theme-glow {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 128px;
+  pointer-events: none;
+  z-index: 2147483647;
+  background: linear-gradient(90deg, rgba(0, 170, 255, 0), rgba(0, 170, 255, 0.35), rgba(61, 90, 254, 0.45), rgba(0, 212, 255, 0.35), rgba(0, 170, 255, 0));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 50%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 50%, transparent);
+  animation: fw-theme-glow 700ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes fw-theme-glow {
+  0% { top: calc(-20vh - 64px); opacity: 0; }
+  50% { opacity: 1; }
+  100% { top: calc(120vh - 64px); opacity: 0; }
 }
