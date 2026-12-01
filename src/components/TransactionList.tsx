@@ -1,5 +1,5 @@
 import { txOrigin } from "@/lib/origin";
-import { ArrowUpDown, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import FilterSheet from "./transactions/FilterSheet";
 import { AnimatePresence, LayoutGroup } from "framer-motion";
@@ -44,7 +44,9 @@ const TransactionList: React.FC<TransactionListProps> = ({
   const byOrigin = filters?.origin ? transactions.filter((t) => txOrigin(t) === filters.origin) : transactions;
   const displayTransactions = limit ? byOrigin.slice(0, limit) : byOrigin;
   const [sheetOpen, setSheetOpen] = useState(false);
-  const activeFilters = Object.values(filters ?? {}).filter((v) => v !== undefined).length;
+  // El orden también cuenta como filtro activo (ya no tiene botón propio)
+  const activeFilters =
+    Object.values(filters ?? {}).filter((v) => v !== undefined).length + (sortOption && sortOption !== "DATE_DESC" ? 1 : 0);
 
 
   return (
@@ -67,12 +69,6 @@ const TransactionList: React.FC<TransactionListProps> = ({
           </h3>
         )}
         <div className="flex space-x-2">
-          {onSortChange && (
-            <Button variant="outline" size="sm" className="h-8 gap-1 rounded-full text-xs" onClick={() => setSheetOpen(true)}>
-              <ArrowUpDown className="h-3 w-3" />
-              {sortOption === "AMOUNT_DESC" ? "Mayor monto" : sortOption === "AMOUNT_ASC" ? "Menor monto" : "Recientes"}
-            </Button>
-          )}
           <Button
             variant={activeFilters > 0 ? "default" : "outline"}
             size="sm"
@@ -91,6 +87,7 @@ const TransactionList: React.FC<TransactionListProps> = ({
           filters={filters}
           onFilterChange={onFilterChange}
           advanced={enableAdvancedFilters}
+          resultCount={byOrigin.length}
         />
 
         {/* Gradient Shadow */}
