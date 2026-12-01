@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useCacheGeneration } from "@/lib/dataCache";
 import { Plus } from "lucide-react";
 import useAccountStore from "../stores/accountStore";
 import AccountCard from "../components/AccountCard";
@@ -37,10 +38,11 @@ const Accounts = () => {
   const [balance, setBalance] = useState("");
   const { transactions, fetchTransactions } = useTransactionStore();
 
+  const gen = useCacheGeneration();
   useEffect(() => {
     fetchAccounts();
     fetchTransactions();
-  }, [fetchAccounts, fetchTransactions]);
+  }, [fetchAccounts, fetchTransactions, gen]);
 
   const totalIncome = transactions
     .filter((t) => t.type === "income")

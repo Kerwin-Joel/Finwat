@@ -1,4 +1,5 @@
 import RevealText from "@/components/ui/reveal-text";
+import { useCacheGeneration } from "@/lib/dataCache";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
@@ -97,10 +98,12 @@ const Home = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // Datos en memoria (lib/dataCache): solo se consultan la primera vez o si vencieron
+  const gen = useCacheGeneration();
   useEffect(() => {
     fetchAccounts();
     fetchTransactions();
-  }, []);
+  }, [fetchAccounts, fetchTransactions, gen]);
 
   const [accountSheetOpen, setAccountSheetOpen] = useState(false);
 

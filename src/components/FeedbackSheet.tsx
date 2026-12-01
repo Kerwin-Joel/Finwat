@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { cachedValue, peekValue } from "@/lib/dataCache";
 import { useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Bug, Check, Heart, Lightbulb, MessageSquare, Star } from "lucide-react";
@@ -58,8 +59,9 @@ const FeedbackSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   const [sending, setSending] = useState(false);
   const [history, setHistory] = useState<Feedback[] | null>(null);
 
-  const loadHistory = () =>
-    listMyFeedback()
+  // Historial guardado en memoria: se consulta al abrir la primera vez y tras enviar
+  const loadHistory = (force = false) =>
+    cachedValue("feedback", listMyFeedback, force)
       .then(setHistory)
       .catch(() => setHistory([]));
 
@@ -73,7 +75,7 @@ const FeedbackSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (o
       setRating(null);
       setMessage("");
       setTouched(false);
-      setHistory(null);
+      setHistory(peekValue<typeof history>("feedback") ?? null);
     }
   }
   useEffect(() => {
@@ -96,7 +98,7 @@ const FeedbackSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (o
       await sendFeedback({ kind, rating, message: trimmed, page: pathname });
       await celebrate();
       setSent(true);
-      void loadHistory();
+      void loadHistory(true);
     } catch (err) {
       toast({ title: "No se envió", description: (err as Error).message, variant: "destructive" });
     } finally {

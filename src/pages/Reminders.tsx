@@ -1,5 +1,6 @@
 import RevealText from "@/components/ui/reveal-text";
-import { useState, useEffect, useMemo } from "react";
+import { useCachedQuery } from "@/lib/dataCache";
+import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   Plus,
@@ -71,27 +72,15 @@ const formatCurrency = (n?: number) => (n != null ? `S/. ${n.toFixed(2)}` : "");
 const Reminders = () => {
   const { user } = useAuthStore();
   const { toast } = useToast();
-  const [reminders, setReminders] = useState<Reminder[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Guardados en memoria (lib/dataCache): se consultan una vez; altas/ediciones actualizan la lista
+  const { data: reminders, setData: setReminders, loading } = useCachedQuery<Reminder[]>(
+    user?.id ? `reminders:${user.id}` : null,
+    () => reminderService.getAll(user!.id),
+    [],
+    () => toast({ title: "Error al cargar recordatorios", variant: "destructive" }),
+  );
   const [showAdd, setShowAdd] = useState(false);
   const [editing, setEditing] = useState<Reminder | null>(null);
-
-  const fetchReminders = async () => {
-    if (!user?.id) return;
-    setLoading(true);
-    try {
-      const data = await reminderService.getAll(user.id);
-      setReminders(data);
-    } catch {
-      toast({ title: "Error al cargar recordatorios", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchReminders();
-  }, [user?.id]);
 
   const pending = useMemo(
     () => reminders.filter((r) => r.status === "pending"),

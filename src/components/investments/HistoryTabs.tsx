@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { cachedValue, peekValue } from "@/lib/dataCache";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
@@ -330,14 +331,14 @@ const TONE: Record<AuditView["tone"], string> = {
 export const AuditTab = ({ detail }: { detail: LineDetail }) => {
   const { summary: s, contributions, payments } = detail;
   const userId = useAuthStore((st) => st.user?.id);
-  const [entries, setEntries] = useState<AuditEntry[] | null>(null);
+  // Guardado en memoria por línea; vence cuando la línea se vuelve a consultar (investmentStore)
+  const [entries, setEntries] = useState<AuditEntry[] | null>(() => peekValue<AuditEntry[]>(`inv/audit/${s.line_id}`) ?? null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    investmentService
-      .getAuditLog(s.line_id)
+    cachedValue(`inv/audit/${s.line_id}`, () => investmentService.getAuditLog(s.line_id), reloadKey > 0)
       .then((rows) => !cancelled && setEntries(rows))
       .catch((err: Error) => !cancelled && setError(err.message));
     return () => {

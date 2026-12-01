@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { cachedValue, peekValue } from "@/lib/dataCache";
 import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ChevronRight, RefreshCcw } from "lucide-react";
@@ -57,12 +58,16 @@ const KpiBreakdownSheet = ({
   const lineIds = useMemo(() => currencyLines.map((l) => l.line_id), [currencyLines]);
 
   const load = async () => {
-    setLoading(true);
+    // Guardado en memoria por conjunto de líneas; vence al refrescar el resumen (investmentStore)
+    const key = `inv/kpi/${[...lineIds].sort().join(",")}`;
+    const hit = peekValue<{ schedules: InterestSchedule[]; contributions: Contrib[] }>(key);
+    if (hit) setData(hit);
+    else setLoading(true);
     setError(null);
     try {
       const [r] = await Promise.all([
-        investmentService.getPortfolioSchedules(lineIds),
-        new Promise((res) => setTimeout(res, 600)), // el loader se alcanza a ver
+        cachedValue(key, () => investmentService.getPortfolioSchedules(lineIds)),
+        hit ? null : new Promise((res) => setTimeout(res, 600)), // el loader se alcanza a ver
       ]);
       setData(r as { schedules: InterestSchedule[]; contributions: Contrib[] });
     } catch (e) {

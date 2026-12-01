@@ -1,4 +1,5 @@
 import RevealText from "@/components/ui/reveal-text";
+import { useCacheGeneration, useCachedQuery } from "@/lib/dataCache";
 import { useEffect, useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
@@ -125,73 +126,47 @@ export default function Analytics() {
   >({});
   const [showBudgetEditor, setShowBudgetEditor] = useState(false);
 
-  useEffect(() => {
-    if (!user?.id) return;
-    supabase
-      .from("profiles")
-      .select("category_budgets")
-      .eq("id", user.id)
-      .single()
-      .then(({ data }) => {
-        if (data?.category_budgets) setCategoryBudgets(data.category_budgets);
-      });
-  }, [user?.id]);
-  // Cargar meta al inicio
-  useEffect(() => {
-    if (!user?.id) return;
-    supabase
-      .from("profiles")
-      .select("savings_goal")
-      .eq("id", user.id)
-      .single()
-      .then(({ data }) => {
-        if (data?.savings_goal) {
-          setSavingsGoal(data.savings_goal);
-          setGoalInput(data.savings_goal.toString());
-        }
-      });
-  }, [user?.id]);
-
+  // Meta y presupuestos: una sola consulta a profiles, guardada en memoria (lib/dataCache)
+  const goals = useCachedQuery<{ savings_goal: number | null; category_budgets: Record<string, number> | null }>(
+    user?.id ? `goals:${user.id}` : null,
+    async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("savings_goal, category_budgets")
+        .eq("id", user!.id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    { savings_goal: null, category_budgets: null },
+  );
+  // Al llegar (o venir de memoria) la meta y los presupuestos, se copian a los campos editables
+  const [syncedGoals, setSyncedGoals] = useState<typeof goals.data | null>(null);
+  if (goals.data !== syncedGoals) {
+    setSyncedGoals(goals.data);
+    const { savings_goal, category_budgets } = goals.data;
+    if (savings_goal) {
+      setSavingsGoal(savings_goal);
+      setGoalInput(savings_goal.toString());
+    }
+    if (category_budgets && Object.keys(category_budgets).length > 0) setCategoryBudgets(category_budgets);
+  }
   const saveGoal = async () => {
     const val = parseFloat(goalInput);
     if (!val || val <= 0 || !user?.id) return;
     setSavingsGoal(val);
     setEditingGoal(false);
+    goals.setData((d) => ({ ...d, savings_goal: val }));
     await supabase
       .from("profiles")
       .update({ savings_goal: val })
       .eq("id", user.id);
   };
 
+  const gen = useCacheGeneration();
   useEffect(() => {
     fetchTransactions();
-  }, [fetchTransactions]);
-  // ✅ Agrega aquí
-  useEffect(() => {
-    if (!user?.id) {
-      console.log("❌ No user id yet");
-      return;
-    }
-    // console.log("✅ Loading budgets for user:", user.id);
-    supabase
-      .from("profiles")
-      .select("category_budgets")
-      .eq("id", user.id)
-      .single()
-      .then(({ data }) => {
-        console.log("raw data:", JSON.stringify(data));
-        console.log(
-          "category_budgets:",
-          JSON.stringify(data?.category_budgets),
-        );
-        if (
-          data?.category_budgets &&
-          Object.keys(data.category_budgets).length > 0
-        ) {
-          setCategoryBudgets(data.category_budgets);
-        }
-      });
-  }, [user?.id]);
+  }, [fetchTransactions, gen]);
   const { start, end } = useMemo(() => getPeriodRange(period), [period]);
 
   const { prevStart, prevEnd } = useMemo(() => {
@@ -539,7 +514,10 @@ export default function Analytics() {
           isOpen={showBudgetEditor}
           onClose={() => setShowBudgetEditor(false)}
           budgets={categoryBudgets}
-          onSave={setCategoryBudgets}
+          onSave={(b) => {
+            setCategoryBudgets(b);
+            goals.setData((d) => ({ ...d, category_budgets: b }));
+          }}
         />
 
         {/* Ingresos vs Gastos */}

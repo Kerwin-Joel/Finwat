@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useCacheGeneration } from "@/lib/dataCache";
 import { motion } from "framer-motion";
 import { ChevronRight, CreditCard, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,9 +19,10 @@ const AccountsManager = () => {
   const [editing, setEditing] = useState<Account | null>(null);
   const [creating, setCreating] = useState(false);
 
+  const gen = useCacheGeneration();
   useEffect(() => {
     fetchAccounts();
-  }, [fetchAccounts]);
+  }, [fetchAccounts, gen]);
 
   return (
     <section aria-labelledby="accounts-title" className="space-y-3">

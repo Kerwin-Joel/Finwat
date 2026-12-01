@@ -11,6 +11,7 @@ import {
 import type { LoginRequest, RegisterRequest } from "../types/auth";
 import { supabase } from "@/lib/supabase";
 import { getAuthErrorMessage } from "@/lib/authErrors";
+import { cached, resetCache } from "@/lib/dataCache";
 
 let authListenerStarted = false;
 
@@ -79,14 +80,19 @@ const useAuthStore = create<AuthState>((set) => ({
       // Cubre login, sesión restaurada y confirmación de correo
       if (session?.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
         // setTimeout: no llamar a Supabase dentro del callback (puede bloquear el cliente de auth)
+        // Una vez por sesión (SIGNED_IN también llega al volver a la pestaña)
         setTimeout(
           () =>
-            ensureProfile(session.user).then((r) =>
-              set({ profileIssue: r === "phone_taken" ? "phone_taken" : null }),
+            void cached(`profile:${session.user.id}`, () =>
+              ensureProfile(session.user).then((r) =>
+                set({ profileIssue: r === "phone_taken" ? "phone_taken" : null }),
+              ),
             ),
           0,
         );
       }
+      // Al cerrar sesión (o expirar) se olvida todo lo guardado en memoria de esa cuenta
+      if (event === "SIGNED_OUT") resetCache();
       set({
         user: mapUser(session?.user ?? null),
         token: session?.access_token ?? null,

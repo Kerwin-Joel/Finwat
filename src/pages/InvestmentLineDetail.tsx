@@ -1,4 +1,5 @@
 import RevealText from "@/components/ui/reveal-text";
+import { useCacheGeneration } from "@/lib/dataCache";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
@@ -54,9 +55,10 @@ const InvestmentLineDetail = () => {
   const [rateTarget, setRateTarget] = useState<{ contribution: Contribution | null } | null>(null);
   const [voidTarget, setVoidTarget] = useState<{ type: "contribution" | "payment"; id: string; label: string } | null>(null);
 
+  const gen = useCacheGeneration();
   useEffect(() => {
     if (lineId) fetchLine(lineId);
-  }, [lineId, fetchLine]);
+  }, [lineId, fetchLine, gen]);
 
   const refresh = () => refreshAfterWrite(lineId);
 
@@ -75,7 +77,7 @@ const InvestmentLineDetail = () => {
         {error ? (
           <div className="space-y-3 rounded-xl border border-orange-500/40 bg-orange-500/10 p-4 text-sm text-orange-700 dark:text-orange-300" role="alert">
             <p>{error}</p>
-            <Button variant="outline" className="h-11 gap-1" onClick={() => fetchLine(lineId)}>
+            <Button variant="outline" className="h-11 gap-1" onClick={() => fetchLine(lineId, { force: true })}>
               <RefreshCcw className="h-4 w-4" /> Reintentar
             </Button>
           </div>

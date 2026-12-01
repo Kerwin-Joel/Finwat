@@ -1,4 +1,6 @@
 import RevealText from "@/components/ui/reveal-text";
+import { useCacheGeneration } from "@/lib/dataCache";
+import { applyTxFilters } from "@/stores/transactionStore";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -30,22 +32,25 @@ const Transactions = () => {
   const { fetchAccounts } = useAccountStore();
   const navigate = useNavigate();
 
+  // Una sola consulta (lib/dataCache); los filtros se aplican en memoria
+  const gen = useCacheGeneration();
   useEffect(() => {
     fetchAccounts();
-    fetchTransactions(filters);
-  }, [fetchTransactions, filters]);
+    fetchTransactions();
+  }, [fetchAccounts, fetchTransactions, gen]);
 
-  const filteredTransactions = transactions.filter((t) =>
+  const byFilters = applyTxFilters(transactions, filters);
+  const filteredTransactions = byFilters.filter((t) =>
     (t.description ?? "").toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   // const totalIncome = getTotalIncome();
   // const totalExpenses = getTotalExpenses();
-  const totalIncome = transactions
+  const totalIncome = byFilters
     .filter((t) => t.type === "income")
     .reduce((sum, t) => sum + t.amount, 0);
 
-  const totalExpenses = transactions
+  const totalExpenses = byFilters
     .filter((t) => t.type === "expense")
     .reduce((sum, t) => sum + t.amount, 0);
 

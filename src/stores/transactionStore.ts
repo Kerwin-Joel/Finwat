@@ -11,6 +11,8 @@ import {
   updateTransaction,
   deleteTransaction,
 } from "../api/transactionService";
+import { cached, onCacheReset } from "../lib/dataCache";
+import useAccountStore from "./accountStore";
 
 interface TransactionState {
   transactions: Transaction[];
@@ -21,7 +23,8 @@ interface TransactionState {
   /** Movimiento recién creado o editado: su fila muestra la onda una vez */
   highlightId: string | null;
   clearHighlight: () => void;
-  fetchTransactions: (filters?: TransactionFilters) => Promise<void>;
+  /** Usa lo guardado; consulta solo la primera vez, si venció o con force */
+  fetchTransactions: (opts?: { force?: boolean }) => Promise<void>;
   addTransaction: (payload: CreateTransactionRequest) => Promise<void>;
   updateTransaction: (
     id: string,
@@ -42,19 +45,22 @@ const useTransactionStore = create<TransactionState>((set, get) => ({
   highlightId: null,
   clearHighlight: () => set({ highlightId: null }),
 
-  fetchTransactions: async (filters) => {
-    set({ isLoading: true, error: null });
+  // Se trae TODO una vez y se filtra en el cliente (applyTxFilters): cambiar un filtro ya no consulta
+  fetchTransactions: async (opts) => {
+    if (get().transactions.length === 0) set({ isLoading: true, error: null });
     try {
-      const transactions = await getTransactions(filters);
-      // Apply initial sort
-      const sorted = sortTransactions(transactions, get().sortOption);
-      set({ transactions: sorted, isLoading: false, filters: filters || {} });
+      await cached(
+        "transactions",
+        async () => {
+          const transactions = await getTransactions();
+          set({ transactions: sortTransactions(transactions, get().sortOption) });
+        },
+        opts?.force,
+      );
     } catch (err) {
-      set({
-        error:
-          err instanceof Error ? err.message : "Error al cargar movimientos",
-        isLoading: false,
-      });
+      set({ error: err instanceof Error ? err.message : "Error al cargar movimientos" });
+    } finally {
+      set({ isLoading: false });
     }
   },
 
@@ -67,6 +73,7 @@ const useTransactionStore = create<TransactionState>((set, get) => ({
         transactions: sortTransactions([newTransaction, ...state.transactions], state.sortOption),
         highlightId: newTransaction.id,
       }));
+      void useAccountStore.getState().fetchAccounts({ force: true });
     } catch (err) {
       set({ error: err instanceof Error ? err.message : "Error al crear movimiento" });
       throw err;
@@ -83,6 +90,7 @@ const useTransactionStore = create<TransactionState>((set, get) => ({
         ),
         highlightId: id,
       }));
+      void useAccountStore.getState().fetchAccounts({ force: true });
     } catch (err) {
       set({ error: err instanceof Error ? err.message : "Error al actualizar movimiento" });
       throw err;
@@ -93,6 +101,7 @@ const useTransactionStore = create<TransactionState>((set, get) => ({
     try {
       await deleteTransaction(id);
       set((state) => ({ transactions: state.transactions.filter((t) => t.id !== id) }));
+      void useAccountStore.getState().fetchAccounts({ force: true });
     } catch (err) {
       set({ error: err instanceof Error ? err.message : "Error al eliminar movimiento" });
       throw err;
@@ -108,6 +117,20 @@ const useTransactionStore = create<TransactionState>((set, get) => ({
   },
   clearFilters: () => set({ filters: {} }),
 }));
+
+/** Filtros de la pantalla Movimientos, aplicados en memoria (antes se pedían al servidor) */
+export const applyTxFilters = (list: Transaction[], f: TransactionFilters): Transaction[] =>
+  list.filter(
+    (t) =>
+      (!f.type || t.type === f.type) &&
+      (!f.category || t.category === f.category) &&
+      (!f.account_id || t.account_id === f.account_id) &&
+      (!f.status || t.status === f.status) &&
+      (!f.startDate || t.transaction_date >= f.startDate) &&
+      (!f.endDate || t.transaction_date <= f.endDate),
+  );
+
+onCacheReset(() => useTransactionStore.setState({ transactions: [], filters: {}, error: null }));
 
 // Helper function
 const sortTransactions = (

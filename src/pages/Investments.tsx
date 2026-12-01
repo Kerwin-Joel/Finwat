@@ -1,4 +1,5 @@
 import RevealText from "@/components/ui/reveal-text";
+import { useCacheGeneration } from "@/lib/dataCache";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -83,9 +84,10 @@ const Investments = () => {
   const [showNew, setShowNew] = useState(false);
   const [kpi, setKpi] = useState<{ kind: KpiKind; currency: InvestmentCurrency } | null>(null);
 
+  const gen = useCacheGeneration();
   useEffect(() => {
     fetchOverview();
-  }, [fetchOverview]);
+  }, [fetchOverview, gen]);
 
   const currencies = useMemo(
     () => (Object.keys(overview?.kpis ?? {}) as InvestmentCurrency[]).sort((a, b) => (a === "PEN" ? -1 : b === "PEN" ? 1 : 0)),
@@ -126,7 +128,7 @@ const Investments = () => {
       {overviewError && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-orange-500/40 bg-orange-500/10 p-3 text-sm text-orange-300" role="alert">
           <span>{overviewError}</span>
-          <Button variant="ghost" size="sm" className="h-11 gap-1" onClick={() => fetchOverview()}>
+          <Button variant="ghost" size="sm" className="h-11 gap-1" onClick={() => fetchOverview({ force: true })}>
             <RefreshCcw className="h-4 w-4" /> Reintentar
           </Button>
         </div>

@@ -1,5 +1,6 @@
 import RevealText from "@/components/ui/reveal-text";
-import { useState, useEffect, useMemo } from "react";
+import { useCachedQuery } from "@/lib/dataCache";
+import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import {
   Plus,
@@ -35,28 +36,18 @@ const formatCurrency = (n: number) => `S/. ${n.toFixed(2)}`;
 const Loans = () => {
   const { user } = useAuthStore();
   const { toast } = useToast();
-  const [loans, setLoans] = useState<Loan[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Guardados en memoria (lib/dataCache): se consultan una vez; altas/ediciones actualizan la lista
+  const { data: loans, setData: setLoans, loading } = useCachedQuery<Loan[]>(
+    user?.id ? `loans:${user.id}` : null,
+    async () => {
+      await loanService.updateOverdueStatus(user!.id);
+      return loanService.getAll(user!.id);
+    },
+    [],
+    () => toast({ title: "Error al cargar préstamos", variant: "destructive" }),
+  );
   const [showAdd, setShowAdd] = useState(false);
   const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
-
-  const fetchLoans = async () => {
-    if (!user?.id) return;
-    setLoading(true);
-    try {
-      await loanService.updateOverdueStatus(user.id);
-      const data = await loanService.getAll(user.id);
-      setLoans(data);
-    } catch {
-      toast({ title: "Error al cargar préstamos", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchLoans();
-  }, [user?.id]);
 
   const summary = useMemo(() => {
     const active = loans.filter(

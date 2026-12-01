@@ -1,4 +1,5 @@
 import { playMoney } from "@/lib/sounds";
+import { cachedValue, peekValue } from "@/lib/dataCache";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -81,12 +82,13 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
     if (isOpen) loadPaymentsAndHistory();
   }, [isOpen, loan.id]);
 
-  const loadPaymentsAndHistory = async () => {
-    setLoadingPayments(true);
+  // Pagos e historial guardados en memoria por préstamo; tras registrar un pago se vuelven a pedir
+  const loadPaymentsAndHistory = async (force = false) => {
+    if (!peekValue(`loan/${loan.id}/payments`)) setLoadingPayments(true);
     try {
       const [p, h] = await Promise.all([
-        loanService.getPayments(loan.id),
-        loanService.getHistory(loan.id),
+        cachedValue(`loan/${loan.id}/payments`, () => loanService.getPayments(loan.id), force),
+        cachedValue(`loan/${loan.id}/history`, () => loanService.getHistory(loan.id), force),
       ]);
       setPayments(p);
       setHistory(h);
@@ -135,7 +137,7 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
       );
       const updated = await loanService.getById(loan.id);
       onUpdated(updated);
-      await loadPaymentsAndHistory();
+      await loadPaymentsAndHistory(true);
       await celebrate(undefined, { haptic: false });
       playMoney(loan.direction === "given");
       setShowAddPayment(false);

@@ -69,7 +69,7 @@ const NewLineSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
       toast({ title: `Línea con ${name.trim()} creada` });
       reset();
       onOpenChange(false);
-      fetchOverview();
+      fetchOverview({ force: true });
       navigate(`/investments/${lineId}`);
     } catch (err) {
       toast({ title: "No se pudo crear la línea", description: (err as Error).message, variant: "destructive" });
