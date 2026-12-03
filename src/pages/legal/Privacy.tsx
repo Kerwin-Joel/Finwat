@@ -24,6 +24,7 @@ const Privacy = () => (
         <li><b>Recordatorios y préstamos:</b> títulos, montos, fechas, cuotas, pagos y, si los agregas, datos bancarios de la otra persona.</li>
         <li><b>Inversiones:</b> líneas con tus gestores, aportes, tasas, cuotas, pagos y las imágenes de comprobantes que subas.</li>
         <li><b>Mensajes al bot de WhatsApp:</b> el texto que envías para registrar movimientos o confirmar recordatorios, y tu identificador de WhatsApp.</li>
+        <li><b>Comprobantes que envías al bot (opcional):</b> fotos o PDF de constancias de Yape o Plin, boletas, facturas o tickets. De cada uno obtenemos el monto, la fecha, si fue ingreso o gasto, el nombre de la otra persona o del comercio y el número de operación o de comprobante (para no registrarlo dos veces). La imagen o el PDF no se guardan: se leen y se descartan.</li>
         <li><b>Detección de Yape y Plin (solo Android, opcional):</b> si activas el acceso a notificaciones, la app lee únicamente los avisos de Yape y los avisos de Plin de las apps de tu banco. De cada aviso obtiene el monto, si entró o salió dinero, el nombre de la otra persona y el código de operación. Eso se guarda en tu teléfono hasta que lo registres o lo descartes; si un aviso no se entiende, se guarda su texto en tu teléfono para que lo revises. Solo se sube a tu cuenta lo que registras (o todo, si activas el registro automático). No leemos notificaciones de otras apps.</li>
         <li><b>Comentarios</b> que nos envías desde la app.</li>
         <li><b>Datos técnicos</b> necesarios para mantener tu sesión iniciada.</li>
@@ -46,7 +47,7 @@ const Privacy = () => (
       <ul>
         <li><b>Supabase</b>: base de datos, inicio de sesión y almacenamiento de comprobantes (servidores en Estados Unidos).</li>
         <li><b>Meta (WhatsApp Business Platform)</b>: envío y recepción de los mensajes del bot.</li>
-        <li><b>Google (Gemini)</b>: interpreta el texto de tus mensajes al bot para convertirlo en movimientos.</li>
+        <li><b>Google (Gemini)</b>: interpreta el texto y los comprobantes que envías al bot para convertirlos en movimientos.</li>
         <li><b>Vercel</b> y <b>Render</b>: alojamiento de la web y del servidor del bot.</li>
       </ul>
       <p>Por eso tus datos se transfieren y guardan fuera del Perú. No los compartimos con nadie más, salvo que una autoridad lo exija por ley.</p>

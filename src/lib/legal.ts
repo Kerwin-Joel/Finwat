@@ -2,7 +2,7 @@
 export const LEGAL = {
   controller: "Finwat",
   contactEmail: "finwat.ia@gmail.com",
-  updated: "1 de diciembre de 2026",
+  updated: "3 de diciembre de 2026",
   privacyPath: "/privacidad",
   termsPath: "/terminos",
   deletePath: "/eliminar-cuenta",
