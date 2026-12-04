@@ -51,15 +51,17 @@ const Loans = () => {
   );
   const [showAdd, setShowAdd] = useState(false);
   const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
-  // Subir cronograma (foto o PDF): la IA lo lee y crea el préstamo con sus cuotas
+  // Subir cronograma (fotos, recortes o PDF; varias partes del mismo cronograma): la IA lo lee y
+  // crea el préstamo con sus cuotas
   const navigate = useNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
-  const onSchedule = async (file?: File) => {
-    if (!file) return;
+  const onSchedule = async (list: FileList | null) => {
+    const files = Array.from(list ?? []);
+    if (files.length === 0) return;
     setReading(true);
     try {
-      const id = await parseSchedule(file);
+      const id = await parseSchedule(files);
       const loan = await loanService.getById(id);
       setLoans((prev) => [loan, ...prev.filter((l) => l.id !== id)]);
       toast({ title: "Cronograma leído", description: "Revisa que las cuotas coincidan con las de tu banco." });
@@ -199,7 +201,7 @@ const Loans = () => {
         <div className="flex items-center gap-2">
           {aiAvailable && (
             <>
-              <input ref={fileRef} type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => onSchedule(e.target.files?.[0])} />
+              <input ref={fileRef} type="file" multiple accept="application/pdf,image/*" className="hidden" onChange={(e) => onSchedule(e.target.files)} />
               <Button size="sm" variant="outline" className="gap-1" disabled={reading} onClick={() => fileRef.current?.click()}>
                 <FileText size={14} /> {reading ? "Leyendo…" : "Subir cronograma"}
               </Button>
