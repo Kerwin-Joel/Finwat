@@ -22,6 +22,7 @@ import AuthConfirmed from "./pages/AuthConfirmed";
 import Analytics from "./pages/Analytics";
 import Reminders from "./pages/Reminders";
 import Loans from "./pages/Loans";
+import LoanAnalysis from "./pages/LoanAnalysis";
 import Investments from "./pages/Investments";
 import InvestmentLineDetail from "./pages/InvestmentLineDetail";
 import Privacy from "./pages/legal/Privacy";
@@ -134,6 +135,7 @@ function App() {
           <Route path="profile" element={<Profile />} />
           <Route path="reminders" element={<Reminders />} />
           <Route path="loans" element={<Loans />} />
+          <Route path="loans/:id/analysis" element={<LoanAnalysis />} />
           <Route path="investments" element={<Investments />} />
           <Route path="investments/:lineId" element={<InvestmentLineDetail />} />
         </Route>

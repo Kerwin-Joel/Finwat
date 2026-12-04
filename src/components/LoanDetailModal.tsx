@@ -11,7 +11,8 @@ import { Progress } from "./ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { Card, CardContent } from "./ui/card";
 import { Separator } from "./ui/separator";
-import { Edit2, Trash2, Plus, CreditCard } from "lucide-react";
+import { Edit2, Trash2, Plus, CreditCard, Sparkles, ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { useToast } from "../hooks/use-toast";
@@ -43,6 +44,13 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
   onDeleted,
 }) => {
   const { toast } = useToast();
+  const navigate = useNavigate();
+  // Analizar: préstamo que debes, con cuotas pendientes y que no sea de "solo intereses"
+  const canAnalyze =
+    loan.direction === "received" &&
+    (loan.status === "active" || loan.status === "overdue") &&
+    (loan.installments ?? []).some((i) => i.status !== "paid") &&
+    loan.amortization !== "americano";
 
   const [payments, setPayments] = useState<LoanPayment[]>([]);
   const [history, setHistory] = useState<LoanHistory[]>([]);
@@ -224,6 +232,23 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
                 </ConfirmButton>
               </div>
             </div>
+
+            {canAnalyze && (
+              <button
+                type="button"
+                onClick={() => navigate(`/loans/${loan.id}/analysis`)}
+                className="flex w-full items-center gap-3 rounded-2xl border border-border/60 bg-card p-3.5 text-left transition-colors hover:bg-muted/50"
+              >
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary"><Sparkles size={18} aria-hidden /></span>
+                <span className="flex-1">
+                  <span className="block text-sm font-semibold">Termina tu préstamo antes</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {loan.prepay_reminders && loan.prepay_monthly ? `Plan activo: S/ ${Number(loan.prepay_monthly).toFixed(2)} extra al mes` : "Simula aportes a capital y pregúntale a la IA"}
+                  </span>
+                </span>
+                <ChevronRight size={18} className="text-muted-foreground" aria-hidden />
+              </button>
+            )}
 
             {/* Montos */}
             <div className="grid grid-cols-3 gap-3">

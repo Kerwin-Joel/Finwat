@@ -1,6 +1,6 @@
 import RevealText from "@/components/ui/reveal-text";
 import { useCachedQuery } from "@/lib/dataCache";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { motion } from "framer-motion";
 import {
   Plus,
@@ -28,6 +28,9 @@ import type { Loan } from "../types/loan";
 import { LOAN_TYPE_CONFIG } from "../types/loan";
 import AddLoanModal from "../components/AddLoanModal";
 import LoanDetailModal from "../components/LoanDetailModal";
+import { aiAvailable, parseSchedule } from "../api/loanAnalysisService";
+import { useNavigate } from "react-router-dom";
+import { FileText } from "lucide-react";
 
 const fadeUp = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } };
 
@@ -48,6 +51,26 @@ const Loans = () => {
   );
   const [showAdd, setShowAdd] = useState(false);
   const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
+  // Subir cronograma (foto o PDF): la IA lo lee y crea el préstamo con sus cuotas
+  const navigate = useNavigate();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  const onSchedule = async (file?: File) => {
+    if (!file) return;
+    setReading(true);
+    try {
+      const id = await parseSchedule(file);
+      const loan = await loanService.getById(id);
+      setLoans((prev) => [loan, ...prev.filter((l) => l.id !== id)]);
+      toast({ title: "Cronograma leído", description: "Revisa que las cuotas coincidan con las de tu banco." });
+      navigate(`/loans/${id}/analysis`);
+    } catch (e) {
+      toast({ title: "No se pudo leer el cronograma", description: e instanceof Error ? e.message : "", variant: "destructive" });
+    } finally {
+      setReading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
 
   const summary = useMemo(() => {
     const active = loans.filter(
@@ -173,10 +196,25 @@ const Loans = () => {
           <RevealText as="h1" className="text-2xl font-bold" text="Préstamos" />
           <RevealText as="p" className="text-sm text-muted-foreground" text="Gestiona tus préstamos" delay={0.11} />
         </div>
-        <Button size="sm" className="gap-1" onClick={() => setShowAdd(true)}>
-          <Plus size={14} /> Nuevo
-        </Button>
+        <div className="flex items-center gap-2">
+          {aiAvailable && (
+            <>
+              <input ref={fileRef} type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => onSchedule(e.target.files?.[0])} />
+              <Button size="sm" variant="outline" className="gap-1" disabled={reading} onClick={() => fileRef.current?.click()}>
+                <FileText size={14} /> {reading ? "Leyendo…" : "Subir cronograma"}
+              </Button>
+            </>
+          )}
+          <Button size="sm" className="gap-1" onClick={() => setShowAdd(true)}>
+            <Plus size={14} /> Nuevo
+          </Button>
+        </div>
       </div>
+      {reading && (
+        <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground" aria-live="polite">
+          Leyendo tu cronograma con IA… puede tardar unos 20 segundos.
+        </p>
+      )}
 
       {/* Resumen */}
       <div className="grid grid-cols-3 gap-3">

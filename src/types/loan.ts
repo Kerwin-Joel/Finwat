@@ -34,6 +34,12 @@ export interface Loan {
   updated_at: string;
   bank_details?: LoanBankDetails;
   installments?: LoanInstallment[];
+  // Analizar préstamo (migración 023)
+  amortization?: "frances" | "aleman" | "americano" | "otro" | null;
+  schedule_source?: string | null;
+  prepay_monthly?: number | null;
+  prepay_mode?: "plazo" | "cuota" | null;
+  prepay_reminders?: boolean;
 }
 
 export interface LoanBankDetails {
