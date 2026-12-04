@@ -40,7 +40,24 @@ const DeleteAccount = () => {
         </p>
       </Section>
 
-      <Section title="Qué se elimina">
+      <Section title="Borrar solo algunos datos (sin eliminar tu cuenta)">
+        <p>En la app de Android o en finwat.com, con tu sesión iniciada. El borrado es inmediato.</p>
+        <ul>
+          <li><b>Un movimiento</b> (también los registrados por WhatsApp): tócalo → Eliminar movimiento.</li>
+          <li><b>Un préstamo</b>, con sus cuotas y pagos: ábrelo → Eliminar.</li>
+          <li><b>Un recordatorio:</b> en Recordatorios, toca el ícono de eliminar.</li>
+          <li><b>Un aporte o pago de una inversión</b>, con su comprobante: ábrelo → Eliminar aporte o Eliminar pago.</li>
+          <li><b>Tu foto de perfil:</b> en la app, Perfil → foto → Quitar foto.</li>
+          <li><b>Una categoría creada por ti:</b> Perfil → Categorías (en la web, Personalizar categorías) → ícono de eliminar.</li>
+          <li>
+            <b>Cualquier otro dato</b> (por ejemplo, los comentarios que nos enviaste): escríbenos desde el correo de tu cuenta a{" "}
+            <a className="font-medium underline" href={`mailto:${LEGAL.contactEmail}?subject=Eliminar%20mis%20datos`}>{LEGAL.contactEmail}</a>{" "}
+            con el asunto «Eliminar mis datos» e indica cuáles.
+          </li>
+        </ul>
+      </Section>
+
+      <Section title="Qué se elimina al borrar la cuenta">
         <ul>
           <li>Tu cuenta de acceso, perfil, nombre, correo, celular y foto.</li>
           <li>Tus movimientos, cuentas, tarjetas, metas y presupuestos.</li>
