@@ -178,7 +178,12 @@ const LoanAnalysis = () => {
               <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0a1748]">{AMORT[loan.amortization ?? ""] ?? "Cronograma"}</span>
             </div>
             <p className="mt-0.5 text-[36px] font-light leading-none tracking-[-0.045em] tabular-nums">{money(base.outstanding)}</p>
-            <p className="mt-1 text-[12.5px] text-white/75">{[pct(d?.tea) && `TEA ${pct(d?.tea)}`, pct(d?.tcea) && `TCEA ${pct(d?.tcea)}`].filter(Boolean).join(" · ")}</p>
+            <p className="mt-1 text-[12.5px] text-white/75">
+              {d?.tea != null || d?.tcea != null
+                ? [pct(d?.tea) && `TEA ${pct(d?.tea)}`, pct(d?.tcea) && `TCEA ${pct(d?.tcea)}`].filter(Boolean).join(" · ")
+                : base.monthly_rate > 0 && `TEA aprox. ${pct((Math.pow(1 + base.monthly_rate, 12) - 1) * 100)} según tu cronograma`}
+            </p>
+            {loan.principal > 0 && <p className="text-[12.5px] text-white/75">{loan.direction === "given" ? "Prestaste" : "Te prestaron"} {money(loan.principal)}</p>}
             <div className="mt-5 grid grid-cols-2 gap-2">
               {[
                 ["Cuota", money(base.installment)],

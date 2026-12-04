@@ -279,6 +279,12 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
                 </CardContent>
               </Card>
             </div>
+            {loan.principal > 0 && (
+              <p className="-mt-1 text-center text-xs text-muted-foreground">
+                {loan.direction === "given" ? "Prestaste" : "Te prestaron"} {formatCurrency(loan.principal)}
+                {loan.status !== "paid" && loan.balance_remaining > loan.principal + 0.5 && " · el saldo incluye intereses y seguros"}
+              </p>
+            )}
 
             {/* Progreso */}
             <div className="space-y-1">

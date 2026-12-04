@@ -17,6 +17,8 @@ export interface LoanSim {
   outstanding: number;
   installment: number;
   insurance: number;
+  /** tasa mensual (de la TEA o, si no hay, la que muestra el cronograma) */
+  monthly_rate: number;
   remaining: number;
   next_due: string | null;
   next_number: number | null;
