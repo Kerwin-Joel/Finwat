@@ -43,6 +43,7 @@ proyecto de desarrollo (decidido 2026-11-13). Por eso:
 | `020_signup_phone_guard.sql` | El registro falla con mensaje claro si el celular ya está en otra cuenta (antes quedaba sin perfil); normaliza teléfonos a 51XXXXXXXXX. **Toca objetos existentes** (`create_profile_on_signup`, trigger nuevo en `profiles`). Tests: `../tests/020_tests.sql` (7/7 PASS en PGlite) | **pendiente de aprobación** |
 | `021_wallet_sources.sql` | Agrega `yape` y `plin` al enum `transaction_source` (logo y filtro por origen). Aditiva. El ajuste de los ya importados va aparte (comentado en el archivo) | **pendiente** |
 | `022_delete_account.sql` | Eliminar la cuenta desde la app: `delete_my_account()` (borra finanzas, inversiones propias con su auditoría, perfil y usuario; a líneas ajenas solo les quita el gestor), excepción controlada en `inv_block_delete()` y policy de DELETE de comprobantes para el inversionista. Tests: `../tests/022_tests.sql` | aplicada 2026-12-01 |
+| `023_loan_analysis.sql` | Analizar préstamos: columnas opcionales en `loans` (sistema de amortización, origen del cronograma, plan de aporte mensual y avisos) y `loan_payments` (aporte a capital, n.º de cuota, origen); motor en la base `loan_simulate`, `loan_pay_installment`, `loan_apply_prepayment` (internas `_loan_*` para el bot). Aditiva. Tests: `../tests/023_tests.sql` (10/10 PASS en PGlite) | **pendiente** |
 
 **Aplicar 010–015:** pegar `../bundles/fase1_aplicar_010-015.sql` en el SQL Editor (una sola transacción).
 **Probar:** pegar `../tests/fase1_tests.sql` (todo con rollback; muestra PASS/FAIL).
