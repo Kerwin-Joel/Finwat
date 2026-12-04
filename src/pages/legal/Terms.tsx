@@ -29,6 +29,11 @@ const Terms = () => (
         Los saldos, cuotas, intereses y reportes se calculan con esos datos y son referenciales: revísalos antes de tomar
         decisiones. El tratamiento de tus datos se explica en la <Link className="font-medium underline" to={LEGAL.privacyPath}>Política de privacidad</Link>.
       </p>
+      <p>
+        El análisis de préstamos simula aportes a capital con el cronograma que registras; el cronograma oficial y el monto
+        exacto de un prepago o cancelación son los que te dé tu banco. Las respuestas de la IA se generan automáticamente,
+        pueden tener errores y no son una recomendación: si una te parece incorrecta, repórtala desde la misma pantalla.
+      </p>
     </Section>
 
     <Section title="4. Uso aceptable">
