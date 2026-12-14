@@ -1,4 +1,8 @@
-import { LogOut, Settings, HelpCircle, CreditCard, Camera, Edit2, Lock, Palette } from 'lucide-react';
+import RevealText from "@/components/ui/reveal-text";
+import { LogOut, Settings, HelpCircle, CreditCard, Camera, Edit2, Lock, Palette, MessageSquareText, ShieldCheck, FileText, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import DeleteAccountDialog from '../components/DeleteAccountDialog';
+import { LEGAL } from '@/lib/legal';
 import { useState } from 'react';
 import useAuthStore from '../stores/authStore';
 import useAccountStore from '../stores/accountStore';
@@ -14,6 +18,11 @@ import ChangePasswordModal from '../components/ChangePasswordModal';
 import ProfilePhotoModal from '../components/ProfilePhotoModal';
 import HelpSupportModal from '../components/HelpSupportModal';
 import CategorySettingsModal from '../components/CategorySettingsModal';
+import AccountsManager from '../components/cards/AccountsManager';
+import ThemePicker from '../components/ThemePicker';
+import WhatsAppIcon from '@/assets/WhatsAppIcon';
+import { displayPhone } from '@/lib/phone';
+import FeedbackSheet from '../components/FeedbackSheet';
 
 // Preset color palette for custom theme
 const PRESET_COLORS = [
@@ -47,17 +56,19 @@ const Profile = () => {
     const { transactions } = useTransactionStore();
     const { theme, setTheme, customColors, setCustomColors } = useThemeStore();
 
+    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
     const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
     const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
     const [isProfilePhotoOpen, setIsProfilePhotoOpen] = useState(false);
     const [isHelpSupportOpen, setIsHelpSupportOpen] = useState(false);
     const [isCategorySettingsOpen, setIsCategorySettingsOpen] = useState(false);
+    const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
     if (!user) return null;
 
     return (
         <div className="space-y-6 pt-2 pb-20">
-            <h1 className="text-2xl font-bold">Mi Perfil</h1>
+            <RevealText as="h1" className="text-2xl font-bold" text="Mi Perfil" />
 
             <div className="flex flex-col items-center space-y-4 py-6">
                 <div className="relative group">
@@ -76,7 +87,12 @@ const Profile = () => {
                 <div className="text-center">
                     <h2 className="text-xl font-bold">{user.name}</h2>
                     <p className="text-muted-foreground">{user.email}</p>
-                    {user.phone && <p className="text-sm text-muted-foreground">{user.phone}</p>}
+                    {displayPhone(user.phone) && (
+                        <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground">
+                            <WhatsAppIcon color="currentColor" />
+                            {displayPhone(user.phone)}
+                        </p>
+                    )}
                 </div>
                 <Button
                     variant="outline"
@@ -114,30 +130,21 @@ const Profile = () => {
                 </Card>
             </div>
 
+            <AccountsManager />
+
             <div className="space-y-2">
                 <h3 className="text-sm font-medium text-muted-foreground mb-4">Apariencia</h3>
-                <div className="grid grid-cols-3 gap-2">
-                    <Button
-                        variant={theme === 'light' ? 'default' : 'outline'}
-                        onClick={() => setTheme('light')}
-                        className="w-full"
-                    >
-                        Claro
-                    </Button>
-                    <Button
-                        variant={theme === 'dark' ? 'default' : 'outline'}
-                        onClick={() => setTheme('dark')}
-                        className="w-full"
-                    >
-                        Oscuro
-                    </Button>
+                <ThemePicker />
+                <div className="mt-2.5">
                     <Popover>
                         <PopoverTrigger asChild>
                             <Button
-                                variant={theme === 'custom' ? 'default' : 'outline'}
-                                className="w-full"
+                                variant="outline"
+                                className={`w-full justify-start gap-2 ${theme === 'custom' ? 'border-brand text-brand' : ''}`}
                             >
-                                Personal
+                                <Palette className="h-4 w-4" />
+                                Tema personalizado
+                                {theme === 'custom' && <span className="ml-auto text-xs font-normal text-muted-foreground">Activo</span>}
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-80">
@@ -256,11 +263,42 @@ const Profile = () => {
                         <span className="text-xs text-muted-foreground ml-8">FAQ, guía de usuario y contacto</span>
                     </div>
                 </Button>
+                <Separator />
+                <Button
+                    variant="ghost"
+                    className="w-full justify-start h-auto py-3 px-4"
+                    onClick={() => setIsFeedbackOpen(true)}
+                >
+                    <div className="flex items-start flex-col text-left w-full">
+                        <div className="flex items-center w-full">
+                            <MessageSquareText className="mr-3 h-5 w-5" />
+                            <span>Enviar comentarios</span>
+                        </div>
+                        <span className="text-xs text-muted-foreground ml-8">Ideas, problemas o lo que te gusta de Finwat</span>
+                    </div>
+                </Button>
             </div>
 
-            <div className="pt-6">
+            {/* Política de privacidad y términos enlazados en la app (Google Play: User Data; Apple 5.1.1(i)) */}
+            <div className="space-y-2 pt-2">
+                <h3 className="px-1 text-sm font-medium text-muted-foreground">Privacidad y legal</h3>
+                <div className="surface overflow-hidden">
+                    <Link to={LEGAL.privacyPath} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted">
+                        <ShieldCheck className="h-5 w-5" /> Política de privacidad
+                    </Link>
+                    <Separator />
+                    <Link to={LEGAL.termsPath} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted">
+                        <FileText className="h-5 w-5" /> Términos y condiciones
+                    </Link>
+                </div>
+            </div>
+
+            <div className="space-y-2 pt-6">
                 <Button variant="destructive" className="w-full" onClick={logout}>
                     <LogOut className="mr-2 h-4 w-4" /> Cerrar Sesión
+                </Button>
+                <Button variant="ghost" className="w-full text-muted-foreground" onClick={() => setIsDeleteOpen(true)}>
+                    <Trash2 className="mr-2 h-4 w-4" /> Eliminar mi cuenta
                 </Button>
             </div>
 
@@ -285,6 +323,8 @@ const Profile = () => {
                 isOpen={isCategorySettingsOpen}
                 onClose={() => setIsCategorySettingsOpen(false)}
             />
+            <FeedbackSheet open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
+            <DeleteAccountDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen} />
         </div>
     );
 };

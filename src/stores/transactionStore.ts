@@ -11,6 +11,8 @@ import {
   updateTransaction,
   deleteTransaction,
 } from "../api/transactionService";
+import { cached, onCacheReset } from "../lib/dataCache";
+import useAccountStore from "./accountStore";
 
 interface TransactionState {
   transactions: Transaction[];
@@ -18,7 +20,11 @@ interface TransactionState {
   error: string | null;
   filters: TransactionFilters;
   sortOption: SortOption;
-  fetchTransactions: (filters?: TransactionFilters) => Promise<void>;
+  /** Movimiento recién creado o editado: su fila muestra la onda una vez */
+  highlightId: string | null;
+  clearHighlight: () => void;
+  /** Usa lo guardado; consulta solo la primera vez, si venció o con force */
+  fetchTransactions: (opts?: { force?: boolean }) => Promise<void>;
   addTransaction: (payload: CreateTransactionRequest) => Promise<void>;
   updateTransaction: (
     id: string,
@@ -36,78 +42,69 @@ const useTransactionStore = create<TransactionState>((set, get) => ({
   error: null,
   filters: {},
   sortOption: "DATE_DESC",
+  highlightId: null,
+  clearHighlight: () => set({ highlightId: null }),
 
-  fetchTransactions: async (filters) => {
-    set({ isLoading: true, error: null });
+  // Se trae TODO una vez y se filtra en el cliente (applyTxFilters): cambiar un filtro ya no consulta
+  fetchTransactions: async (opts) => {
+    if (get().transactions.length === 0) set({ isLoading: true, error: null });
     try {
-      const transactions = await getTransactions(filters);
-      // Apply initial sort
-      const sorted = sortTransactions(transactions, get().sortOption);
-      set({ transactions: sorted, isLoading: false, filters: filters || {} });
+      await cached(
+        "transactions",
+        async () => {
+          const transactions = await getTransactions();
+          set({ transactions: sortTransactions(transactions, get().sortOption) });
+        },
+        opts?.force,
+      );
     } catch (err) {
-      set({
-        error:
-          err instanceof Error ? err.message : "Error al cargar movimientos",
-        isLoading: false,
-      });
+      set({ error: err instanceof Error ? err.message : "Error al cargar movimientos" });
+    } finally {
+      set({ isLoading: false });
     }
   },
 
+  // Crear/editar/eliminar no ponen la lista en "cargando" (antes se reemplazaba por
+  // esqueletos y saltaba) y propagan el error: el modal solo celebra si de verdad se guardó.
   addTransaction: async (payload) => {
-    set({ isLoading: true });
     try {
       const newTransaction = await createTransaction(payload);
-      set((state) => {
-        const updated = [newTransaction, ...state.transactions];
-        return {
-          transactions: sortTransactions(updated, state.sortOption),
-          isLoading: false,
-        };
-      });
+      set((state) => ({
+        transactions: sortTransactions([newTransaction, ...state.transactions], state.sortOption),
+        highlightId: newTransaction.id,
+      }));
+      void useAccountStore.getState().fetchAccounts({ force: true });
     } catch (err) {
-      set({
-        error: err instanceof Error ? err.message : "Error al crear movimiento",
-        isLoading: false,
-      });
+      set({ error: err instanceof Error ? err.message : "Error al crear movimiento" });
+      throw err;
     }
   },
 
   updateTransaction: async (id, updates) => {
-    set({ isLoading: true });
     try {
       const updatedTx = await updateTransaction(id, updates);
-      set((state) => {
-        const updatedList = state.transactions.map((t) =>
-          t.id === id ? updatedTx : t,
-        );
-        return {
-          transactions: sortTransactions(updatedList, state.sortOption),
-          isLoading: false,
-        };
-      });
+      set((state) => ({
+        transactions: sortTransactions(
+          state.transactions.map((t) => (t.id === id ? updatedTx : t)),
+          state.sortOption,
+        ),
+        highlightId: id,
+      }));
+      void useAccountStore.getState().fetchAccounts({ force: true });
     } catch (err) {
-      set({
-        error:
-          err instanceof Error ? err.message : "Error al actualizar movimiento",
-        isLoading: false,
-      });
+      set({ error: err instanceof Error ? err.message : "Error al actualizar movimiento" });
+      throw err;
     }
   },
 
   deleteTransaction: async (id) => {
-    set({ isLoading: true });
     try {
       await deleteTransaction(id);
-      set((state) => ({
-        transactions: state.transactions.filter((t) => t.id !== id),
-        isLoading: false,
-      }));
+      set((state) => ({ transactions: state.transactions.filter((t) => t.id !== id) }));
+      void useAccountStore.getState().fetchAccounts({ force: true });
     } catch (err) {
-      set({
-        error:
-          err instanceof Error ? err.message : "Error al eliminar movimiento",
-        isLoading: false,
-      });
+      set({ error: err instanceof Error ? err.message : "Error al eliminar movimiento" });
+      throw err;
     }
   },
 
@@ -120,6 +117,20 @@ const useTransactionStore = create<TransactionState>((set, get) => ({
   },
   clearFilters: () => set({ filters: {} }),
 }));
+
+/** Filtros de la pantalla Movimientos, aplicados en memoria (antes se pedían al servidor) */
+export const applyTxFilters = (list: Transaction[], f: TransactionFilters): Transaction[] =>
+  list.filter(
+    (t) =>
+      (!f.type || t.type === f.type) &&
+      (!f.category || t.category === f.category) &&
+      (!f.account_id || t.account_id === f.account_id || t.to_account_id === f.account_id) &&
+      (!f.status || t.status === f.status) &&
+      (!f.startDate || t.transaction_date >= f.startDate) &&
+      (!f.endDate || t.transaction_date <= f.endDate),
+  );
+
+onCacheReset(() => useTransactionStore.setState({ transactions: [], filters: {}, error: null }));
 
 // Helper function
 const sortTransactions = (

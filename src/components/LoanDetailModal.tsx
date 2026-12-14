@@ -1,3 +1,5 @@
+import { playMoney } from "@/lib/sounds";
+import { cachedValue, peekValue } from "@/lib/dataCache";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Button } from "./ui/button";
@@ -9,7 +11,8 @@ import { Progress } from "./ui/progress";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { Card, CardContent } from "./ui/card";
 import { Separator } from "./ui/separator";
-import { Edit2, Trash2, Plus, CreditCard } from "lucide-react";
+import { Edit2, Trash2, Plus, CreditCard, Sparkles, ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { es } from "date-fns/locale";
 import { useToast } from "../hooks/use-toast";
@@ -20,6 +23,8 @@ import {
   LOAN_STATUS_CONFIG,
   INTEREST_PERIOD_LABEL,
 } from "../types/loan";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { celebrate } from "@/lib/celebrate";
 
 interface LoanDetailModalProps {
   isOpen: boolean;
@@ -39,6 +44,13 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
   onDeleted,
 }) => {
   const { toast } = useToast();
+  const navigate = useNavigate();
+  // Analizar: préstamo que debes, con cuotas pendientes y que no sea de "solo intereses"
+  const canAnalyze =
+    loan.direction === "received" &&
+    (loan.status === "active" || loan.status === "overdue") &&
+    (loan.installments ?? []).some((i) => i.status !== "paid") &&
+    loan.amortization !== "americano";
 
   const [payments, setPayments] = useState<LoanPayment[]>([]);
   const [history, setHistory] = useState<LoanHistory[]>([]);
@@ -78,12 +90,13 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
     if (isOpen) loadPaymentsAndHistory();
   }, [isOpen, loan.id]);
 
-  const loadPaymentsAndHistory = async () => {
-    setLoadingPayments(true);
+  // Pagos e historial guardados en memoria por préstamo; tras registrar un pago se vuelven a pedir
+  const loadPaymentsAndHistory = async (force = false) => {
+    if (!peekValue(`loan/${loan.id}/payments`)) setLoadingPayments(true);
     try {
       const [p, h] = await Promise.all([
-        loanService.getPayments(loan.id),
-        loanService.getHistory(loan.id),
+        cachedValue(`loan/${loan.id}/payments`, () => loanService.getPayments(loan.id), force),
+        cachedValue(`loan/${loan.id}/history`, () => loanService.getHistory(loan.id), force),
       ]);
       setPayments(p);
       setHistory(h);
@@ -107,6 +120,7 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
       });
       const updated = await loanService.getById(loan.id);
       onUpdated(updated);
+      await celebrate();
       setIsEditing(false);
       toast({ title: "✅ Préstamo actualizado" });
     } catch {
@@ -131,7 +145,9 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
       );
       const updated = await loanService.getById(loan.id);
       onUpdated(updated);
-      await loadPaymentsAndHistory();
+      await loadPaymentsAndHistory(true);
+      await celebrate(undefined, { haptic: false });
+      playMoney(loan.direction === "given");
       setShowAddPayment(false);
       setPaymentAmount("");
       setPaymentNotes("");
@@ -205,16 +221,34 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
                 >
                   <Edit2 size={13} />
                 </Button>
-                <Button
+                <ConfirmButton
                   size="sm"
                   variant="ghost"
                   className="h-7 w-7 p-0 text-red-400"
                   onClick={handleDelete}
+                  aria-label="Eliminar préstamo"
                 >
                   <Trash2 size={13} />
-                </Button>
+                </ConfirmButton>
               </div>
             </div>
+
+            {canAnalyze && (
+              <button
+                type="button"
+                onClick={() => navigate(`/loans/${loan.id}/analysis`)}
+                className="flex w-full items-center gap-3 rounded-2xl border border-border/60 bg-card p-3.5 text-left transition-colors hover:bg-muted/50"
+              >
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary"><Sparkles size={18} aria-hidden /></span>
+                <span className="flex-1">
+                  <span className="block text-sm font-semibold">Termina tu préstamo antes</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {loan.prepay_reminders && loan.prepay_monthly ? `Plan activo: S/ ${Number(loan.prepay_monthly).toFixed(2)} extra al mes` : "Simula aportes a capital y pregúntale a la IA"}
+                  </span>
+                </span>
+                <ChevronRight size={18} className="text-muted-foreground" aria-hidden />
+              </button>
+            )}
 
             {/* Montos */}
             <div className="grid grid-cols-3 gap-3">
@@ -245,6 +279,12 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
                 </CardContent>
               </Card>
             </div>
+            {loan.principal > 0 && (
+              <p className="-mt-1 text-center text-xs text-muted-foreground">
+                {loan.direction === "given" ? "Prestaste" : "Te prestaron"} {formatCurrency(loan.principal)}
+                {loan.status !== "paid" && loan.balance_remaining > loan.principal + 0.5 && " · el saldo incluye intereses y seguros"}
+              </p>
+            )}
 
             {/* Progreso */}
             <div className="space-y-1">
@@ -417,14 +457,15 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
                       >
                         Cancelar
                       </Button>
-                      <Button
+                      <ConfirmButton
                         size="sm"
                         className="flex-1"
                         onClick={handleAddPayment}
-                        disabled={savingPayment}
+                        loading={savingPayment}
+                        loadingText="Guardando…"
                       >
-                        {savingPayment ? "Guardando..." : "Guardar"}
-                      </Button>
+                        Guardar
+                      </ConfirmButton>
                     </div>
                   </div>
                 )}
@@ -622,13 +663,14 @@ const LoanDetailModal: React.FC<LoanDetailModalProps> = ({
               >
                 Cancelar
               </Button>
-              <Button
+              <ConfirmButton
                 className="flex-1"
                 onClick={handleSaveEdit}
-                disabled={saving}
+                loading={saving}
+                loadingText="Guardando…"
               >
-                {saving ? "Guardando..." : "✅ Guardar cambios"}
-              </Button>
+                ✅ Guardar cambios
+              </ConfirmButton>
             </div>
           </div>
         )}

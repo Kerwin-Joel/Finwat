@@ -11,6 +11,7 @@ import {
 import type { LoginRequest, RegisterRequest } from "../types/auth";
 import { supabase } from "@/lib/supabase";
 import { getAuthErrorMessage } from "@/lib/authErrors";
+import { cached, resetCache } from "@/lib/dataCache";
 
 let authListenerStarted = false;
 
@@ -31,6 +32,8 @@ interface AuthState {
   clearError: () => void;
   initAuth: () => void;
   isInitializing: boolean; // solo para la carga inicial
+  /** "phone_taken": su número de WhatsApp está vinculado a otra cuenta Finwat */
+  profileIssue: "phone_taken" | null;
 }
 
 const mapUser = (user: any): User | null => {
@@ -53,6 +56,7 @@ const useAuthStore = create<AuthState>((set) => ({
   error: null,
   isAuthenticated: false,
   isInitializing: true,
+  profileIssue: null,
 
   //   ok
   initAuth: () => {
@@ -76,8 +80,19 @@ const useAuthStore = create<AuthState>((set) => ({
       // Cubre login, sesión restaurada y confirmación de correo
       if (session?.user && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
         // setTimeout: no llamar a Supabase dentro del callback (puede bloquear el cliente de auth)
-        setTimeout(() => ensureProfile(session.user), 0);
+        // Una vez por sesión (SIGNED_IN también llega al volver a la pestaña)
+        setTimeout(
+          () =>
+            void cached(`profile:${session.user.id}`, () =>
+              ensureProfile(session.user).then((r) =>
+                set({ profileIssue: r === "phone_taken" ? "phone_taken" : null }),
+              ),
+            ),
+          0,
+        );
       }
+      // Al cerrar sesión (o expirar) se olvida todo lo guardado en memoria de esa cuenta
+      if (event === "SIGNED_OUT") resetCache();
       set({
         user: mapUser(session?.user ?? null),
         token: session?.access_token ?? null,
@@ -129,7 +144,7 @@ const useAuthStore = create<AuthState>((set) => ({
   //   ok
   logout: async () => {
     await logout();
-    set({ user: null, token: null, isAuthenticated: false });
+    set({ user: null, token: null, isAuthenticated: false, profileIssue: null });
   },
 
   updateUserProfile: async (data) => {

@@ -1,9 +1,15 @@
-import { motion } from "framer-motion";
+import { forwardRef, useEffect, useRef } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import type { Transaction } from "../types/transaction";
 import useCategoryStore from "../stores/categoryStore";
 import { formatCurrency } from "../utils/formatCurrency";
-import { formatDateShort } from "../utils/dateUtils";
-import WhatsAppIcon from "@/assets/WhatsAppIcon";
+import { formatDate } from "../utils/dateUtils";
+import { OriginIcon } from "@/components/ui/origin-icon";
+import { EASE_OUT } from "@/lib/motion";
+import useTransactionStore from "../stores/transactionStore";
+import { WaveSweep } from "@/components/ui/wave-sweep";
+import useAccountStore from "../stores/accountStore";
+import { ArrowLeftRight } from "lucide-react";
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -11,79 +17,102 @@ interface TransactionItemProps {
   onClick?: (transaction: Transaction) => void;
 }
 
-const TransactionItem: React.FC<TransactionItemProps> = ({
+// layout: al reordenar, cada fila se desliza a su nueva posición (FLIP) en vez de saltar.
+const TransactionItem = forwardRef<HTMLButtonElement, TransactionItemProps>(({
   transaction,
   index,
   onClick,
-}) => {
+}, ref) => {
   const { getCategory } = useCategoryStore();
+  const reduce = useReducedMotion();
   const categoryData = getCategory(transaction.category);
   const isIncome = transaction.type === "income";
+  // Transferencia entre cuentas propias (p. ej. pagar la tarjeta): ni ingreso ni gasto
+  const isTransfer = transaction.type === "transfer";
+  const accounts = useAccountStore((s) => s.accounts);
+  const accName = (id?: string | null) => accounts.find((a) => a.id === id)?.name ?? "Cuenta";
+  // Fila recién agregada/editada: la onda pasa por ella una vez y se lleva a la vista
+  const highlighted = useTransactionStore((s) => s.highlightId === transaction.id);
+  const clearHighlight = useTransactionStore((s) => s.clearHighlight);
+  const localRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!highlighted) return;
+    const t = setTimeout(() => localRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" }), 250);
+    return () => clearTimeout(t);
+  }, [highlighted, reduce]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
+    <motion.button
+      ref={(el) => {
+        localRef.current = el;
+        if (typeof ref === "function") ref(el);
+        else if (ref) ref.current = el;
+      }}
+      type="button"
+      layout={reduce ? false : "position"}
+      initial={reduce ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05, duration: 0.3 }}
-      className="flex items-center justify-between py-3 border-b border-border/40 last:border-0 hover:bg-muted/30 px-2 rounded-lg transition-colors cursor-pointer"
+      exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, transition: { duration: 0.2, ease: EASE_OUT } }}
+      transition={{
+        delay: Math.min(index, 10) * 0.035,
+        duration: 0.45,
+        ease: EASE_OUT,
+        layout: { type: "spring", stiffness: 260, damping: 32, mass: 0.9, delay: 0 },
+      }}
+      className="relative isolate flex w-full items-center justify-between gap-3 overflow-hidden rounded-xl px-2.5 py-3 text-left transition-colors duration-200 hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-accent"
       onClick={() => onClick?.(transaction)}
     >
-      <div className="flex items-center space-x-3 overflow-hidden">
+      {highlighted && <WaveSweep delay={450} onDone={clearHighlight} />}
+      <div className="flex min-w-0 items-center gap-3">
         <div
-          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-lg shadow-sm overflow-hidden relative"
-          style={{
-            backgroundColor: `${categoryData.color}20`,
-            border: `1px solid ${categoryData.color}40`,
-          }}
+          className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl text-lg"
+          style={{ backgroundColor: isTransfer ? "hsl(var(--secondary))" : `${categoryData.color}18` }}
         >
-          {categoryData.type === "image" ? (
+          {isTransfer ? (
+            <ArrowLeftRight className="h-[18px] w-[18px] text-sky-600 dark:text-sky-400" aria-hidden="true" />
+          ) : categoryData.type === "image" ? (
             <img
               src={categoryData.icon}
               alt={categoryData.label}
-              className="w-full h-full object-cover"
+              className="h-full w-full object-cover"
               onError={(e) => {
                 (e.target as HTMLImageElement).style.display = "none";
               }}
             />
           ) : (
-            <span>{categoryData.icon}</span>
+            <span aria-hidden="true">{categoryData.icon}</span>
           )}
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-foreground truncate">
+          <p className="truncate text-[14px] font-medium tracking-[-0.01em] text-foreground">
             {transaction.description}
           </p>
-          {/* <div className="flex items-center space-x-2 text-xs text-muted-foreground">
-            <span className="font-medium" style={{ color: categoryData.color }}>
-              {categoryData.label}
-            </span>
-            <span>•</span>
-            <span>{formatDateShort(transaction.transaction_date)}</span>
-          </div> */}
-          <div className="flex items-center space-x-2 text-xs text-muted-foreground">
-            {transaction.source === "whatsapp" && (
-              <>
-                <WhatsAppIcon color={categoryData.color} />
-              </>
+          <div className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
+            <OriginIcon t={transaction} color={categoryData.color} />
+            {isTransfer ? (
+              <span className="truncate">
+                {accName(transaction.account_id)} → {accName(transaction.to_account_id)}
+              </span>
+            ) : (
+              <span>
+                {categoryData.label}
+                {transaction.installments && transaction.installments > 1 ? ` · ${transaction.installments} cuotas` : ""}
+              </span>
             )}
-            <span className="font-medium" style={{ color: categoryData.color }}>
-              {categoryData.label}
-            </span>
-            <span>•</span>
-            <span>{formatDateShort(transaction.transaction_date)}</span>
+            <span aria-hidden="true">·</span>
+            <span>{formatDate(transaction.transaction_date + "T12:00:00")}</span>
           </div>
         </div>
       </div>
-      <div className="text-right shrink-0 ml-2">
-        <p
-          className={`text-sm font-bold ${isIncome ? "text-green-500" : "text-red-500"}`}
-        >
-          {isIncome ? "+" : "-"}
-          {formatCurrency(transaction.amount)}
-        </p>
-      </div>
-    </motion.div>
+      <p
+        className={`num shrink-0 text-[14px] font-semibold ${isIncome ? "text-positive" : isTransfer ? "text-muted-foreground" : "text-foreground"}`}
+      >
+        {isIncome ? "+" : isTransfer ? "" : "−"}
+        {formatCurrency(transaction.amount)}
+      </p>
+    </motion.button>
   );
-};
+});
+TransactionItem.displayName = "TransactionItem";
 
 export default TransactionItem;

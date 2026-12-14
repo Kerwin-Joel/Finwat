@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import { installHaptics } from "./lib/haptics";
+import { installAudioUnlock } from "./lib/sounds";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import useAuthStore from "./stores/authStore";
-import useThemeStore from "./stores/themeStore";
+import useThemeStore, { useResolvedTheme } from "./stores/themeStore";
 import ProtectedRoute from "./components/layout/ProtectedRoute";
 import AppLayout from "./components/layout/AppLayout";
 import Home from "./pages/Home";
@@ -12,6 +14,7 @@ import Services from "./pages/Services";
 import Profile from "./pages/Profile";
 import { Toaster } from "./components/ui/toaster";
 import PublicRoute from "./components/layout/PublicRoute";
+import ThemeColorSync from "./components/layout/ThemeColorSync";
 import ForgotPassword from "./pages/ForgotPassword";
 import SplashScreen from "./components/SplashScreen";
 import ResetPassword from "./pages/ResetPassword";
@@ -19,13 +22,26 @@ import AuthConfirmed from "./pages/AuthConfirmed";
 import Analytics from "./pages/Analytics";
 import Reminders from "./pages/Reminders";
 import Loans from "./pages/Loans";
+import CreditCards from "./pages/CreditCards";
+import LoanAnalysis from "./pages/LoanAnalysis";
+import Investments from "./pages/Investments";
+import InvestmentLineDetail from "./pages/InvestmentLineDetail";
+import Privacy from "./pages/legal/Privacy";
+import Terms from "./pages/legal/Terms";
+import DeleteAccount from "./pages/legal/DeleteAccount";
 
 function App() {
   const initAuth = useAuthStore((state) => state.initAuth);
-  const theme = useThemeStore((state) => state.theme);
+  const theme = useResolvedTheme();
   const customColors = useThemeStore((state) => state.customColors);
 
   // Initialize auth on mount
+  // Vibraciones automáticas en botones, pestañas, opciones e interruptores (lib/haptics)
+  useEffect(() => {
+    installHaptics();
+    installAudioUnlock();
+  }, []);
+
   useEffect(() => {
     initAuth(); // se llama UNA SOLA VEZ cuando la app monta
   }, [initAuth]);
@@ -69,6 +85,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <ThemeColorSync />
       {/* 
         Note: AnimatePresence mode="wait" works best with unique keys on Routes. 
         However, React Router v6 Routes don't accept keys easily for transitions 
@@ -97,6 +114,13 @@ function App() {
           }
         />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        {/* Páginas legales públicas (Google Play: política de privacidad y URL de eliminación de cuenta) */}
+        <Route path="/privacidad" element={<Privacy />} />
+        <Route path="/terminos" element={<Terms />} />
+        <Route path="/eliminar-cuenta" element={<DeleteAccount />} />
+        <Route path="/privacy" element={<Navigate to="/privacidad" replace />} />
+        <Route path="/terms" element={<Navigate to="/terminos" replace />} />
+        <Route path="/delete-account" element={<Navigate to="/eliminar-cuenta" replace />} />
         <Route
           path="/"
           element={
@@ -112,6 +136,10 @@ function App() {
           <Route path="profile" element={<Profile />} />
           <Route path="reminders" element={<Reminders />} />
           <Route path="loans" element={<Loans />} />
+          <Route path="cards" element={<CreditCards />} />
+          <Route path="loans/:id/analysis" element={<LoanAnalysis />} />
+          <Route path="investments" element={<Investments />} />
+          <Route path="investments/:lineId" element={<InvestmentLineDetail />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
