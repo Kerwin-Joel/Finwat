@@ -9,8 +9,9 @@ import {
   type MotionValue,
   type PanInfo,
 } from "framer-motion";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import type { Account } from "@/types/account";
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { isCreditCard, type Account } from "@/types/account";
 import type { Transaction } from "@/types/transaction";
 import AccountCard from "@/components/AccountCard";
 import { Button } from "@/components/ui/button";
@@ -105,12 +106,14 @@ const CardCarousel = ({
   onAdd: () => void;
 }) => {
   const reduce = !!useReducedMotion();
+  const navigate = useNavigate();
   const [active, setActive] = useState(0);
   const [flying, setFlying] = useState<string[]>([]);
   const n = accounts.length;
   const multiple = n > 1;
   const current = Math.min(active, Math.max(n - 1, 0));
   const behind = Math.min(n - 1, VISIBLE_BEHIND);
+  const frontAccount = accounts[current] as Account | undefined;
 
   // Refs para los manejadores (se llaman desde animaciones y gestos, fuera del render)
   const cur = useRef(current);
@@ -159,14 +162,27 @@ const CardCarousel = ({
     return () => ro.disconnect();
   }, [width]);
 
-  // Ingresos y gastos de cada cuenta a partir de sus movimientos
+  // Ingresos y gastos de cada cuenta a partir de sus movimientos. Las transferencias (p. ej. pagar
+  // la tarjeta) mueven el saldo pero no son ingreso ni gasto: van aparte en "net".
   const stats = useMemo(() => {
-    const map = new Map<string, { income: number; expense: number }>();
+    const map = new Map<string, { income: number; expense: number; net: number }>();
+    const of = (id: string) => {
+      let s = map.get(id);
+      if (!s) map.set(id, (s = { income: 0, expense: 0, net: 0 }));
+      return s;
+    };
     for (const t of transactions) {
-      const s = map.get(t.account_id) ?? { income: 0, expense: 0 };
-      if (t.type === "income") s.income += t.amount;
-      else if (t.type === "expense") s.expense += t.amount;
-      map.set(t.account_id, s);
+      const amount = Number(t.amount);
+      if (t.type === "income") {
+        of(t.account_id).income += amount;
+        of(t.account_id).net += amount;
+      } else if (t.type === "expense") {
+        of(t.account_id).expense += amount;
+        of(t.account_id).net -= amount;
+      } else if (t.type === "transfer") {
+        of(t.account_id).net -= amount;
+        if (t.to_account_id) of(t.to_account_id).net += amount;
+      }
     }
     return map;
   }, [transactions]);
@@ -338,7 +354,7 @@ const CardCarousel = ({
           const rel = relOf(i, current);
           const isFlying = flying.includes(a.id);
           const front = rel === 0 && !isFlying;
-          const s = stats.get(a.id) ?? { income: 0, expense: 0 };
+          const s = stats.get(a.id) ?? { income: 0, expense: 0, net: 0 };
           return (
             <StackCard
               key={a.id}
@@ -355,7 +371,7 @@ const CardCarousel = ({
                   account={a}
                   totalIncome={s.income}
                   totalExpenses={s.expense}
-                  totalBalance={s.income - s.expense}
+                  totalBalance={s.net}
                   preview={!front}
                   className={cn("h-full", !front && "pointer-events-none")}
                 />
@@ -402,9 +418,20 @@ const CardCarousel = ({
         ) : (
           <span />
         )}
-        <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground hover:text-foreground" onClick={onAdd}>
-          <Plus className="h-4 w-4" /> Agregar tarjeta
-        </Button>
+        {frontAccount && (frontAccount.card_kind === "credito" || isCreditCard(frontAccount)) ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="shrink-0 text-muted-foreground hover:text-foreground"
+            onClick={() => navigate(`/cards?id=${frontAccount.id}`)}
+          >
+            <CalendarDays className="h-4 w-4" /> Ciclo y pagos
+          </Button>
+        ) : (
+          <Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground hover:text-foreground" onClick={onAdd}>
+            <Plus className="h-4 w-4" /> Agregar tarjeta
+          </Button>
+        )}
       </div>
     </div>
   );

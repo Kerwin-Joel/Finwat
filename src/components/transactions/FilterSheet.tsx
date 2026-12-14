@@ -200,7 +200,7 @@ export const FilterSheet = ({
                             id="type"
                             value={f.type ?? "ALL"}
                             onChange={(v) => set({ type: v === "ALL" ? undefined : (v as TransactionFilters["type"]) })}
-                            items={[["ALL", "Todos"], ["income", "Ingresos"], ["expense", "Gastos"]]}
+                            items={[["ALL", "Todos"], ["income", "Ingresos"], ["expense", "Gastos"], ["transfer", "Transf."]]}
                           />
                         </motion.div>
                       </LayoutGroup>

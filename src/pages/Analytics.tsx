@@ -184,14 +184,17 @@ export default function Analytics() {
     };
   }, [period, start, end]);
 
+  // Las transferencias entre cuentas propias (p. ej. pagar la tarjeta) no son ingreso ni gasto
+  const flows = useMemo(() => transactions.filter((t) => t.type !== "transfer"), [transactions]);
+
   const filtered = useMemo(
-    () => filterByRange(transactions, start, end),
-    [transactions, start, end],
+    () => filterByRange(flows, start, end),
+    [flows, start, end],
   );
 
   const prevFiltered = useMemo(
-    () => filterByRange(transactions, prevStart, prevEnd),
-    [transactions, prevStart, prevEnd],
+    () => filterByRange(flows, prevStart, prevEnd),
+    [flows, prevStart, prevEnd],
   );
 
   const totalIncome = useMemo(

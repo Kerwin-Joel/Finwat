@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Bell,
+  CreditCard,
   DollarSign,
   FileText,
   LayoutGrid,
@@ -276,6 +277,7 @@ const Home = () => {
             {[
               { icon: Bell, label: "Recordatorios", path: "/reminders" },
               { icon: DollarSign, label: "Préstamos", path: "/loans" },
+              { icon: CreditCard, label: "Tarjetas de crédito", path: "/cards" },
               { icon: TrendingUp, label: "Inversiones con gestores", path: "/investments" },
             ].map((item) => (
               <button

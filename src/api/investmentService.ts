@@ -16,6 +16,7 @@ import type {
   ReturnMode,
 } from "../types/investment";
 import { newId, prepareVoucher } from "../utils/voucherFile";
+import type { ScheduleAllocation } from "../utils/investmentReturns";
 
 // Toda escritura va por RPC atómicas en Postgres (el motor de intereses vive en la BD).
 // Las lecturas de detalle usan RLS: el usuario solo ve las líneas donde participa.
@@ -79,9 +80,11 @@ export const investmentService = {
   async getPortfolioSchedules(lineIds: string[]): Promise<{
     schedules: InterestSchedule[];
     contributions: Pick<Contribution, "id" | "line_id" | "return_type" | "amount_cents" | "contributed_at" | "status">[];
+    /** Imputaciones de pagos a cuotas, con su fecha (para el rendimiento por mes) */
+    allocations: ScheduleAllocation[];
   }> {
-    if (lineIds.length === 0) return { schedules: [], contributions: [] };
-    const [sch, con] = await Promise.all([
+    if (lineIds.length === 0) return { schedules: [], contributions: [], allocations: [] };
+    const [sch, con, alloc] = await Promise.all([
       supabase
         .from("interest_schedules_view")
         .select("*")
@@ -92,10 +95,18 @@ export const investmentService = {
         .from("contributions")
         .select("id, line_id, return_type, amount_cents, contributed_at, status")
         .in("line_id", lineIds),
+      supabase
+        .from("payment_allocations")
+        .select("schedule_id, amount_cents, effective_date")
+        .in("line_id", lineIds)
+        .eq("target_type", "schedule")
+        .is("voided_at", null),
     ]);
     if (sch.error) throw new Error(investmentErrorMessage(sch.error));
     if (con.error) throw new Error(investmentErrorMessage(con.error));
+    if (alloc.error) throw new Error(investmentErrorMessage(alloc.error));
     return {
+      allocations: (alloc.data ?? []) as ScheduleAllocation[],
       schedules: (sch.data ?? []) as InterestSchedule[],
       contributions: (con.data ?? []) as Pick<Contribution, "id" | "line_id" | "return_type" | "amount_cents" | "contributed_at" | "status">[],
     };

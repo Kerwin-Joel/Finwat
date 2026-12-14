@@ -3,7 +3,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
 import BottomSheet from "@/components/investments/BottomSheet";
 import TransactionFields from "@/components/transactions/TransactionFields";
-import { draftErrors, type TransactionDraft } from "@/utils/transactionDraft";
+import { draftErrors, draftInstallments, draftPayload, draftTea, type TransactionDraft } from "@/utils/transactionDraft";
 import { useToast } from "../hooks/use-toast";
 import useTransactionStore from "../stores/transactionStore";
 import type { Transaction } from "../types/transaction";
@@ -37,6 +37,10 @@ const fromTransaction = (t: Transaction): TransactionDraft => ({
   category: t.category,
   accountId: t.account_id,
   date: t.transaction_date,
+  toAccountId: t.to_account_id ?? undefined,
+  installments: String(t.installments ?? 1),
+  withInterest: Number(t.installment_tea ?? 0) > 0,
+  tea: t.installment_tea ? String(t.installment_tea) : "",
 });
 
 const EditTransactionModal: React.FC<EditTransactionModalProps> = ({ isOpen, onClose, transaction }) => {
@@ -61,20 +65,16 @@ const EditTransactionModal: React.FC<EditTransactionModalProps> = ({ isOpen, onC
     draft.description !== (transaction.description ?? "") ||
     draft.category !== transaction.category ||
     draft.accountId !== transaction.account_id ||
-    draft.date !== transaction.transaction_date;
+    draft.date !== transaction.transaction_date ||
+    (draft.toAccountId ?? null) !== (transaction.to_account_id ?? null) ||
+    draftInstallments(draft) !== (transaction.installments && transaction.installments > 1 ? transaction.installments : null) ||
+    (draftTea(draft) ?? 0) !== Number(transaction.installment_tea ?? 0);
 
   const submit = async () => {
     if (!valid || !dirty || isSubmitting) return;
     setIsSubmitting(true);
     try {
-      await updateTransaction(transaction.id, {
-        type: draft.type,
-        amount: amountNumber,
-        description: draft.description.trim(),
-        category: draft.category,
-        account_id: draft.accountId,
-        transaction_date: draft.date,
-      });
+      await updateTransaction(transaction.id, draftPayload(draft, transaction));
       await celebrate();
       toast({ title: "Movimiento actualizado", description: "Los cambios se guardaron." });
       onClose();

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { format } from "date-fns";
 import BottomSheet from "@/components/investments/BottomSheet";
 import TransactionFields from "@/components/transactions/TransactionFields";
-import { draftErrors, type TransactionDraft } from "@/utils/transactionDraft";
+import { draftErrors, draftPayload, type TransactionDraft } from "@/utils/transactionDraft";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { useToast } from "../hooks/use-toast";
 import useTransactionStore from "../stores/transactionStore";
@@ -22,6 +22,7 @@ interface AddTransactionModalProps {
 }
 
 const today = () => format(new Date(), "yyyy-MM-dd");
+const KIND_LABEL: Partial<Record<TransactionDraft["type"], string>> = { income: "Ingreso", expense: "Gasto", transfer: "Transferencia" };
 
 const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen, onClose }) => {
   const { addTransaction } = useTransactionStore();
@@ -46,7 +47,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen, onClo
   const valid = !Object.values(draftErrors(full, true)).some(Boolean);
 
   const reset = () => {
-    setDraft((d) => ({ ...d, amount: "", description: "", date: today() }));
+    setDraft((d) => ({ ...d, amount: "", description: "", date: today(), installments: "1", withInterest: false }));
     setTouched(false);
   };
 
@@ -62,19 +63,12 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen, onClo
     if (!valid || saving) return;
     setSaving(true);
     try {
-      await addTransaction({
-        type: draft.type,
-        amount: amountNumber,
-        description: draft.description.trim(),
-        category: draft.category,
-        account_id: accountId,
-        transaction_date: draft.date,
-      });
+      await addTransaction(draftPayload(full));
       await celebrate(undefined, { haptic: false });
       playMoney(draft.type === "income");
       toast({
         title: "Movimiento registrado",
-        description: `${draft.type === "income" ? "Ingreso" : "Gasto"} de ${formatCurrency(amountNumber)} guardado.`,
+        description: `${KIND_LABEL[draft.type] ?? "Movimiento"} de ${formatCurrency(amountNumber)} guardado.`,
       });
       onClose();
       reset();
@@ -95,7 +89,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({ isOpen, onClo
       footer={
         <ConfirmButton className="h-11 w-full" onClick={submit} loading={saving} loadingText="Guardando…">
           {Number.isFinite(amountNumber) && amountNumber > 0
-            ? `Registrar ${draft.type === "income" ? "ingreso" : "gasto"} de ${formatCurrency(amountNumber)}`
+            ? `Registrar ${(KIND_LABEL[draft.type] ?? "movimiento").toLowerCase()} de ${formatCurrency(amountNumber)}`
             : "Registrar movimiento"}
         </ConfirmButton>
       }

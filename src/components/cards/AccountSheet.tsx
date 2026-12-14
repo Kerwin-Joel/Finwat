@@ -10,7 +10,7 @@ import { AmountInput, Chips, Field } from "@/components/investments/fields";
 import AccountCard from "@/components/AccountCard";
 import { cn } from "@/lib/utils";
 import { parseAmountToCents } from "@/utils/money";
-import type { Account, AccountType, CardKind, CardNetworkId, CardStyle } from "@/types/account";
+import type { Account, AccountType, CardKind, CardNetworkId, CardStyle, PaymentMode } from "@/types/account";
 import { CARD_STYLES, toNumber } from "@/types/account";
 import { CARD_STYLE_CLASS } from "./cardStyle";
 import { ConfirmButton } from "@/components/ui/confirm-button";
@@ -57,6 +57,13 @@ const AccountSheet = ({
   const [style, setStyle] = useState<CardStyle>(account?.card_style ?? (accounts.length % 2 ? "medianoche" : "aurora"));
   const [limit, setLimit] = useState(account?.credit_limit ? String(toNumber(account.credit_limit)) : "");
   const [currency, setCurrency] = useState<"PEN" | "USD">((account?.currency as "PEN" | "USD") ?? "PEN");
+  // Ciclo de facturación (solo crédito)
+  const [closingDay, setClosingDay] = useState(account?.closing_day ? String(account.closing_day) : "");
+  const [payMode, setPayMode] = useState<PaymentMode>(account?.payment_mode ?? "fixed_day");
+  const [payDay, setPayDay] = useState(account?.payment_day ? String(account.payment_day) : "");
+  const [payAfter, setPayAfter] = useState(account?.payment_days_after ? String(account.payment_days_after) : "");
+  const [tea, setTea] = useState(account?.card_tea != null ? String(toNumber(account.card_tea)) : "");
+  const [payReminders, setPayReminders] = useState(account?.pay_reminders ?? true);
   const [principal, setPrincipal] = useState(false);
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -66,7 +73,23 @@ const AccountSheet = ({
   const showBankFields = type === "card" || type === "bank";
   const limitCents = limit.trim() ? parseAmountToCents(limit) : null;
 
+  const isCredit = isCard && kind === "credito";
+  const intIn = (v: string, min: number, max: number) => {
+    const n = Number(v);
+    return v.trim() && Number.isInteger(n) && n >= min && n <= max ? n : null;
+  };
+  const closingN = intIn(closingDay, 1, 31);
+  const payDayN = intIn(payDay, 1, 31);
+  const payAfterN = intIn(payAfter, 1, 60);
+  const teaN = tea.trim() ? Number(tea.replace(",", ".")) : null;
+
   const errors = {
+    closing: isCredit && closingDay.trim() && closingN === null ? "Un día del 1 al 31" : null,
+    payDay: isCredit && closingN && payMode === "fixed_day" && payDay.trim() && payDayN === null ? "Un día del 1 al 31" : null,
+    payAfter: isCredit && closingN && payMode === "after_close" && payAfter.trim() && payAfterN === null ? "De 1 a 60 días" : null,
+    payMissing:
+      isCredit && closingN && (payMode === "fixed_day" ? !payDay.trim() : !payAfter.trim()) ? "Indica cuándo pagas" : null,
+    tea: isCredit && teaN !== null && (!Number.isFinite(teaN) || teaN < 0 || teaN > 1000) ? "Escribe la TEA en %, p. ej. 59.9" : null,
     name: !name.trim() ? "Ponle un nombre, p. ej. Visa BCP" : null,
     last4: last4 && !/^\d{4}$/.test(last4) ? "Escribe los 4 últimos dígitos" : null,
     limit: limit.trim() && limitCents === null ? "Monto no válido" : null,
@@ -85,6 +108,21 @@ const AccountSheet = ({
     card_style: style,
     credit_limit: isCard && kind === "credito" && limitCents !== null ? limitCents / 100 : null,
   };
+  // Ciclo de facturación (migración 025): solo se envía si es crédito o si hay que borrarlo,
+  // así guardar otras cuentas no depende de esa migración
+  const sendCycle = isCredit || account?.closing_day != null || account?.card_tea != null;
+  const cycle = sendCycle
+    ? {
+        closing_day: isCredit ? closingN : null,
+        payment_mode: isCredit && closingN ? payMode : null,
+        payment_day: isCredit && closingN && payMode === "fixed_day" ? payDayN : null,
+        payment_days_after: isCredit && closingN && payMode === "after_close" ? payAfterN : null,
+        card_tea: isCredit && teaN !== null && Number.isFinite(teaN) ? teaN : null,
+        // Los avisos solo se editan en una cuenta que ya existe (al crear usa su valor por defecto)
+        ...(editing && isCredit ? { pay_reminders: payReminders } : {}),
+      }
+    : {};
+  const patch = { ...draft, ...cycle };
 
   const preview: Account = {
     id: account?.id ?? "preview",
@@ -105,10 +143,10 @@ const AccountSheet = ({
     setSaving(true);
     try {
       if (editing && account) {
-        await editAccount(account.id, draft);
+        await editAccount(account.id, patch);
         toast({ title: "Cuenta actualizada" });
       } else {
-        await addAccount(draft, principal);
+        await addAccount(patch, principal);
         toast({ title: `${draft.name} agregada` });
       }
       await celebrate();
@@ -207,6 +245,95 @@ const AccountSheet = ({
           <Field id="acc-limit" label="Línea de crédito (opcional)" error={touched ? errors.limit : null} hint="Para mostrarte cuánto te queda disponible">
             <AmountInput id="acc-limit" value={limit} onChange={setLimit} currency={currency} />
           </Field>
+        )}
+
+        {isCredit && (
+          <div className="space-y-4 rounded-2xl bg-secondary/60 p-4">
+            <div>
+              <p className="text-[14px] font-semibold">Ciclo de facturación</p>
+              <p className="text-[12px] text-muted-foreground">
+                Con esto te mostramos cuándo pagar, tu calendario y el mejor día para comprar. Lo ves en tu estado de cuenta.
+              </p>
+            </div>
+            <Field id="acc-closing" label="Día de corte" error={touched ? errors.closing : null} hint="Si el mes es más corto, se usa su último día">
+              <Input
+                id="acc-closing"
+                className="h-11 bg-background"
+                inputMode="numeric"
+                maxLength={2}
+                placeholder="Ej. 20"
+                value={closingDay}
+                onChange={(e) => setClosingDay(e.target.value.replace(/\D/g, "").slice(0, 2))}
+              />
+            </Field>
+            {closingN && (
+              <>
+                <Field id="acc-paymode" label="¿Cómo indica tu banco la fecha de pago?">
+                  <Chips
+                    label="Fecha de pago"
+                    value={payMode}
+                    onChange={setPayMode}
+                    options={[
+                      { value: "fixed_day", label: "Un día fijo del mes" },
+                      { value: "after_close", label: "Días después del corte" },
+                    ]}
+                  />
+                </Field>
+                {payMode === "fixed_day" ? (
+                  <Field id="acc-payday" label="Día de pago" error={touched ? errors.payDay ?? errors.payMissing : null} hint="El primer día así después del corte">
+                    <Input
+                      id="acc-payday"
+                      className="h-11 bg-background"
+                      inputMode="numeric"
+                      maxLength={2}
+                      placeholder="Ej. 5"
+                      value={payDay}
+                      onChange={(e) => setPayDay(e.target.value.replace(/\D/g, "").slice(0, 2))}
+                    />
+                  </Field>
+                ) : (
+                  <Field id="acc-payafter" label="Días después del corte" error={touched ? errors.payAfter ?? errors.payMissing : null}>
+                    <Input
+                      id="acc-payafter"
+                      className="h-11 bg-background"
+                      inputMode="numeric"
+                      maxLength={2}
+                      placeholder="Ej. 20"
+                      value={payAfter}
+                      onChange={(e) => setPayAfter(e.target.value.replace(/\D/g, "").slice(0, 2))}
+                    />
+                  </Field>
+                )}
+              </>
+            )}
+            <Field id="acc-tea" label="TEA de compras en cuotas (opcional)" error={touched ? errors.tea : null} hint="Se propone al registrar una compra en cuotas">
+              <div className="relative">
+                <Input
+                  id="acc-tea"
+                  className="h-11 bg-background pr-9"
+                  inputMode="decimal"
+                  placeholder="Ej. 59.9"
+                  value={tea}
+                  onChange={(e) => setTea(e.target.value)}
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+              </div>
+            </Field>
+            {editing && closingN && (
+              <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
+                <span>
+                  <span className="block text-[14px] font-medium">Avisarme por WhatsApp</span>
+                  <span className="block text-[12px] text-muted-foreground">3 días antes, 1 día antes y el día de pago</span>
+                </span>
+                <input
+                  type="checkbox"
+                  className="h-5 w-5 accent-[hsl(var(--primary))]"
+                  checked={payReminders}
+                  onChange={(e) => setPayReminders(e.target.checked)}
+                />
+              </label>
+            )}
+          </div>
         )}
 
         <Field id="acc-style" label="Diseño">

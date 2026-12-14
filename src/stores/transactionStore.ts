@@ -124,7 +124,7 @@ export const applyTxFilters = (list: Transaction[], f: TransactionFilters): Tran
     (t) =>
       (!f.type || t.type === f.type) &&
       (!f.category || t.category === f.category) &&
-      (!f.account_id || t.account_id === f.account_id) &&
+      (!f.account_id || t.account_id === f.account_id || t.to_account_id === f.account_id) &&
       (!f.status || t.status === f.status) &&
       (!f.startDate || t.transaction_date >= f.startDate) &&
       (!f.endDate || t.transaction_date <= f.endDate),

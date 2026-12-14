@@ -13,6 +13,7 @@ import type { CurrencyKpis, InvestmentCurrency, LineSummary } from "@/types/inve
 import { CountUp, EmptyState, HealthIndicator, ProgressRing } from "@/components/investments/primitives";
 import NewLineSheet from "@/components/investments/NewLineSheet";
 import KpiBreakdownSheet, { type KpiKind } from "@/components/investments/KpiBreakdownSheet";
+import MonthlyReturnsSheet from "@/components/investments/MonthlyReturnsSheet";
 import { Amount } from "@/components/ui/amount";
 import { EASE_OUT, riseItem, staggerContainer } from "@/lib/motion";
 
@@ -275,8 +276,15 @@ const Investments = () => {
       </div>
 
       <NewLineSheet open={showNew} onOpenChange={setShowNew} />
+      <MonthlyReturnsSheet
+        open={kpi?.kind === "rendimiento"}
+        onOpenChange={(o) => !o && setKpi(null)}
+        lines={lines}
+        currency={kpi?.currency ?? "PEN"}
+        today={overview?.today ?? new Date().toISOString().slice(0, 10)}
+      />
       <KpiBreakdownSheet
-        kind={kpi?.kind ?? null}
+        kind={kpi && kpi.kind !== "rendimiento" ? kpi.kind : null}
         onOpenChange={(o) => !o && setKpi(null)}
         lines={lines}
         currency={kpi?.currency ?? "PEN"}

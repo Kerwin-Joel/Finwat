@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import {
   Bell,
+  CreditCard,
   DollarSign,
   Home,
   LogOut,
@@ -29,6 +30,7 @@ const MAIN: { icon: LucideIcon; label: string; path: string }[] = [
 const MORE: { icon: LucideIcon; label: string; path: string }[] = [
   { icon: Bell, label: "Recordatorios", path: "/reminders" },
   { icon: DollarSign, label: "Préstamos", path: "/loans" },
+  { icon: CreditCard, label: "Tarjetas", path: "/cards" },
 ];
 
 const isActivePath = (pathname: string, path: string) =>

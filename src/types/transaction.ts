@@ -47,7 +47,9 @@ export type TransactionType =
   | "income"
   | "expense"
   | "debt_given"
-  | "debt_received";
+  | "debt_received"
+  /** Mueve saldo entre dos cuentas propias (p. ej. pagar la tarjeta): no es gasto ni ingreso */
+  | "transfer";
 export type TransactionSource =
   | "app"
   | "whatsapp"
@@ -94,6 +96,13 @@ export interface Transaction {
   settled_at?: string;
   notes?: string;
   attachment_url?: string;
+  // Transferencias y compras en cuotas (migración 025)
+  /** Cuenta destino de una transferencia */
+  to_account_id?: string | null;
+  /** Compra en cuotas con tarjeta de crédito (null o 1 = al contado) */
+  installments?: number | null;
+  /** TEA % de las cuotas (null o 0 = sin intereses) */
+  installment_tea?: number | null;
 }
 
 export interface CreateTransactionRequest {
@@ -110,6 +119,9 @@ export interface CreateTransactionRequest {
   counterpart_name?: string;
   counterpart_phone?: string;
   due_date?: string;
+  to_account_id?: string | null;
+  installments?: number | null;
+  installment_tea?: number | null;
 }
 
 export interface TransactionFilters {

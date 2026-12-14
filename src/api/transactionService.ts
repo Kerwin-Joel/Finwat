@@ -82,7 +82,8 @@ export const getTransactions = async (
 
   if (filters?.type) query = query.eq("type", filters.type);
   if (filters?.category) query = query.eq("category", filters.category);
-  if (filters?.account_id) query = query.eq("account_id", filters.account_id);
+  // Una cuenta también ve las transferencias que recibe
+  if (filters?.account_id) query = query.or(`account_id.eq.${filters.account_id},to_account_id.eq.${filters.account_id}`);
   if (filters?.status) query = query.eq("status", filters.status);
   if (filters?.startDate)
     query = query.gte("transaction_date", filters.startDate);

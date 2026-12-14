@@ -40,6 +40,9 @@ const accountError = (error: { message?: string; code?: string }) => {
   if (/card_network|card_style|card_kind|last4|bank_name|credit_limit|set_default_account/.test(error.message ?? "")) {
     return new Error("Falta activar las tarjetas personalizables en la base de datos (migración 016).");
   }
+  if (/closing_day|payment_mode|payment_day|card_tea|pay_reminders/.test(error.message ?? "")) {
+    return new Error("Falta activar las tarjetas de crédito en la base de datos (migración 025).");
+  }
   return new Error(error.message || "No se pudo guardar la cuenta");
 };
 
@@ -100,6 +103,16 @@ export const createAccount = async (
     last4: payload.last4 ?? null,
     bank_name: payload.bank_name ?? null,
     credit_limit: payload.credit_limit ?? null,
+    // Ciclo de tarjeta de crédito (migración 025): solo si se configuró
+    ...(payload.closing_day != null
+      ? {
+          closing_day: payload.closing_day,
+          payment_mode: payload.payment_mode ?? null,
+          payment_day: payload.payment_day ?? null,
+          payment_days_after: payload.payment_days_after ?? null,
+        }
+      : {}),
+    ...(payload.card_tea != null ? { card_tea: payload.card_tea } : {}),
     ...(payload.card_style ? { card_style: payload.card_style } : {}),
   };
   const hasCardFields = Object.values(card).some((v) => v !== null && v !== undefined);
